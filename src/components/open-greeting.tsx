@@ -1,0 +1,54 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Greeting = { state: "locked"; openAt: string } | { state: "open"; to: string; from: string; message: string; recipientType: string; photoUrl: string | null; style: string };
+const countdown = (time: number) => {
+  const seconds = Math.max(0, Math.floor((time - Date.now()) / 1000));
+  return { days: Math.floor(seconds / 86400), hours: Math.floor((seconds % 86400) / 3600), minutes: Math.floor((seconds % 3600) / 60), seconds: seconds % 60 };
+};
+
+export function OpenGreeting({ token }: { token: string }) {
+  const [data, setData] = useState<Greeting | null>(null);
+  const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
+  const [started, setStarted] = useState(false);
+  const [pieces, setPieces] = useState(0);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const response = await fetch(`/api/greetings/${token}`, { cache: "no-store" });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "ไม่พบการ์ดนี้");
+        if (active) { setData(result); if (result.state === "locked") setTimeLeft(countdown(new Date(result.openAt).getTime())); }
+      } catch (reason) { if (active) setError(reason instanceof Error ? reason.message : "เปิดการ์ดไม่ได้"); }
+    }
+    void load();
+    return () => { active = false; };
+  }, [token]);
+
+  useEffect(() => {
+    if (data?.state !== "locked") return;
+    const timer = window.setInterval(() => {
+      const left = countdown(new Date(data.openAt).getTime()); setTimeLeft(left);
+      if (left.days + left.hours + left.minutes + left.seconds === 0) {
+        void fetch(`/api/greetings/${token}`, { cache: "no-store" }).then((r) => r.json()).then((value) => setData(value)).catch(() => undefined);
+      }
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [data, token]);
+
+  if (error) return <main className="open-shell"><div className="open-error"><span>✧</span><h1>การ์ดนี้ยังเปิดไม่ได้</h1><p>{error}</p><a href="/">กลับหน้าแรก</a></div></main>;
+  if (!data) return <main className="open-shell"><div className="open-loading"><span className="loading-star">✳</span><p>กำลังเตรียมความทรงจำ…</p></div></main>;
+  if (data.state === "locked") return <main className="open-shell"><div className="open-sky"><span className="sky-star star-a">✦</span><span className="sky-star star-b">✧</span><span className="sky-star star-c">✷</span><div className="count-card"><p className="overline">A MESSAGE IS WAITING FOR YOU</p><div className="count-flower">✳</div><h1>มีบางอย่าง<br />รอคุณอยู่</h1><p>ความทรงจำนี้จะเปิดให้ชมในอีก</p><div className="countdown">{[[timeLeft.days, "วัน"], [timeLeft.hours, "ชั่วโมง"], [timeLeft.minutes, "นาที"], [timeLeft.seconds, "วินาที"]].map(([n, label]) => <div key={String(label)}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div><p className="count-date">{new Intl.DateTimeFormat("th-TH", { dateStyle: "long", timeStyle: "short" }).format(new Date(data.openAt))}</p><span className="sealed-label"><i></i> ข้อความยังถูกปิดผนึกไว้</span></div><footer>✳ ส่งความสุข 2027</footer></div></main>;
+
+  return <main className={`open-shell reveal-${data.style}`}><div className="open-sky open-sky-unlocked"><div className="sky-star star-a">✦</div><div className="sky-star star-b">✧</div><div className="sky-star star-c">✷</div><div className={`reveal-content ${started ? "revealed" : ""}`}>
+    {!started ? <div className="invitation"><div className="invitation-spark">✳</div><p className="overline">THE MOMENT IS HERE</p><h1>ดูพลุกับเขาไหม</h1><p>มีความทรงจำเล็ก ๆ ส่งมาถึงคุณ</p><button className="button button-gold" onClick={() => setStarted(true)}>เปิดความทรงจำ <span>✦</span></button></div> : <article className={`postcard ${data.style === "puzzle" && pieces < 6 ? "puzzle-active" : ""}`}>
+      <div className="postcard-photo-wrap">{data.photoUrl ? <img className={`postcard-photo ${data.style === "puzzle" && pieces < 6 ? `piece-cover piece-count-${pieces}` : ""}`} src={data.photoUrl} alt={`รูปความทรงจำถึง ${data.to}`} /> : <div className="photo-placeholder">✳<span>ความทรงจำของเรา</span></div>}<span className="photo-stamp">✳ 2027</span></div>
+      {data.style === "puzzle" && pieces < 6 && <button className="puzzle-tap" onClick={() => setPieces((count) => Math.min(6, count + 1))}>แตะเพื่อเปิดชิ้นต่อไป <span>{pieces} / 6</span></button>}
+      <div className="postcard-copy"><p className="postcard-to">ถึง {data.to} <span>♡</span></p><div className="postcard-message">{data.message}</div><p className="postcard-from">ด้วยรัก, <strong>{data.from}</strong></p><div className="postcard-footer"><span>HAPPY NEW YEAR</span><strong>2027</strong><span>ขอให้ปีนี้ใจดีกับคุณ</span></div></div>
+    </article>}
+  </div><footer>✳ ส่งความสุข 2027</footer></div></main>;
+}

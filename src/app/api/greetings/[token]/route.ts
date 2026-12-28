@@ -1,0 +1,24 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { hashToken, unseal } from "@/lib/seal";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+type Payload = { to: string; from: string; message: string; recipientType: string; photoMime: string | null };
+
+export async function GET(_request: NextRequest, context: { params: Promise<{ token: string }> }) {
+  const { token } = await context.params;
+  if (!/^[A-Za-z0-9_-]{43}$/.test(token)) return NextResponse.json({ error: "การ์ดนี้ไม่พร้อมใช้งาน" }, { status: 404 });
+  try {
+    const supabase = getSupabaseAdmin();
+    const { data, error } = await supabase.from("greetings").select("open_at,reveal_style,encrypted_payload,image_path").eq("token_hash", hashToken(token)).maybeSingle();
+    if (error || !data) return NextResponse.json({ error: "การ์ดนี้ไม่พร้อมใช้งาน" }, { status: 404, headers: { "Cache-Control": "no-store" } });
+    if (new Date(data.open_at).getTime() > Date.now()) return NextResponse.json({ state: "locked", openAt: data.open_at }, { headers: { "Cache-Control": "no-store" } });
+    const payload = unseal<Payload>(data.encrypted_payload);
+    const photoUrl = data.image_path ? `/api/greetings/${token}/photo` : null;
+    return NextResponse.json({ state: "open", ...payload, photoUrl, style: data.reveal_style }, { headers: { "Cache-Control": "no-store, max-age=0" } });
+  } catch (error) {
+    console.error("Could not open greeting", error instanceof Error ? error.message : "unknown error");
+    return NextResponse.json({ error: "เปิดการ์ดไม่สำเร็จ ลองโหลดหน้าใหม่อีกครั้งนะ" }, { status: 500, headers: { "Cache-Control": "no-store" } });
+  }
+}
