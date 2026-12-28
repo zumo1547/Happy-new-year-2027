@@ -1,4 +1,11 @@
 import type { Metadata } from "next";
+import "@fontsource-variable/anuphan";
+import "@fontsource/maitree/thai-400.css";
+import "@fontsource/maitree/thai-500.css";
+import "@fontsource/maitree/thai-600.css";
+import "@fontsource/maitree/latin-400.css";
+import "@fontsource/maitree/latin-500.css";
+import "@fontsource/maitree/latin-600.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
