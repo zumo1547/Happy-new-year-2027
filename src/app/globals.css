@@ -90,7 +90,9 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 .city-distant{animation:city-far-drift 24s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center bottom}
 .city-window-light{animation:window-twinkle 3.8s ease-in-out infinite alternate}
 .city-card-scene .postcard{width:min(640px,calc(100vw - 36px));padding:clamp(14px,2vw,22px);box-shadow:0 22px 75px #070d1c66;border:1px solid #fff9;border-radius:8px}
-.city-card-scene .postcard-photo-wrap{height:clamp(190px,38svh,360px);background:#e8e0d2}
+.city-card-scene .postcard-photo-wrap{height:auto;min-height:0;background:transparent}
+.city-card-scene .postcard-photo{display:block;width:100%;height:auto;max-height:min(42svh,380px);object-fit:contain;background:transparent}
+.city-card-scene .postcard-photo-wrap:has(.photo-placeholder){min-height:clamp(190px,30svh,300px);background:#e8e0d2}
 .city-card-scene .postcard-photo{object-fit:contain;background:#e8e0d2}
 .city-card-scene .postcard-copy{padding:clamp(15px,2vw,22px) clamp(8px,1.4vw,16px) 7px}
 @keyframes city-aurora{0%{transform:translate3d(-2%,1%,0) scale(1);opacity:.55}100%{transform:translate3d(2%,-1%,0) scale(1.06);opacity:1}}
@@ -99,5 +101,5 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 @keyframes moon-breathe{0%,100%{opacity:.07;transform:scale(.92)}50%{opacity:.16;transform:scale(1.08)}}
 @keyframes moon-glow{0%,100%{opacity:.66}50%{opacity:.84}}
 @keyframes window-twinkle{0%,100%{opacity:.42}48%{opacity:.72}62%{opacity:.52}82%{opacity:.8}}
-@media(max-width:560px){.city-card-scene{padding:20px 0}.city-card-scene .postcard{width:calc(100vw - 34px);padding:12px}.city-card-scene .postcard-photo-wrap{height:clamp(175px,32svh,280px)}.city-card-scene .postcard-copy{padding:15px 7px 6px}}
+@media(max-width:560px){.city-card-scene{padding:20px 0}.city-card-scene .postcard{width:calc(100vw - 34px);padding:12px}.city-card-scene .postcard-photo{max-height:36svh}.city-card-scene .postcard-photo-wrap:has(.photo-placeholder){min-height:clamp(175px,28svh,250px)}.city-card-scene .postcard-copy{padding:15px 7px 6px}}
 @media(prefers-reduced-motion:reduce){.city-night:before,.city-silhouette,.city-moon,.city-moon-glow,.city-distant,.city-window-light{animation:none!important}}
