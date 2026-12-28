@@ -35,6 +35,7 @@ security definer
 set search_path = ''
 as $$
 declare
+  was_allowed boolean := false;
   current_window timestamptz := date_trunc('hour', now());
 begin
   delete from public.greeting_create_limits where window_start < current_window - interval '24 hours';
@@ -43,8 +44,8 @@ begin
   on conflict (client_hash, window_start)
   do update set create_count = limits.create_count + 1, last_request_at = now()
   where coalesce(limits.last_request_at, '-infinity'::timestamptz) <= now() - interval '10 seconds'
-  returning true;
-  return found;
+  returning true into was_allowed;
+  return was_allowed;
 end;
 $$;
 revoke all on function public.consume_greeting_create_limit(text) from public, anon, authenticated;
