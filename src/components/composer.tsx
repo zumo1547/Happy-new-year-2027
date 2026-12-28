@@ -21,6 +21,7 @@ export function Composer() {
   const [shareUrl, setShareUrl] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   useEffect(() => {
     if (!photo) { setPreview(null); return; }
@@ -28,6 +29,12 @@ export function Composer() {
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [photo]);
+
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = window.setTimeout(() => setCooldownSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [cooldownSeconds]);
 
   function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] || null;
@@ -45,8 +52,10 @@ export function Composer() {
       if (photo) body.set("photo", photo);
       const response = await fetch("/api/greetings", { method: "POST", body });
       const result = await response.json();
+      if (response.status === 429) setCooldownSeconds(10);
       if (!response.ok) throw new Error(result.error || "สร้างการ์ดไม่สำเร็จ");
       setShareUrl(result.shareUrl);
+      setCooldownSeconds(10);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "เกิดข้อผิดพลาด ลองอีกครั้งนะ"); }
     finally { setBusy(false); }
   }
@@ -65,6 +74,6 @@ export function Composer() {
     <fieldset className="reveal-options"><legend>เลือกวิธีเปิดความทรงจำ</legend><div>{reveals.map((reveal) => <button type="button" key={reveal.id} className={`reveal-option ${style === reveal.id ? "selected" : ""}`} onClick={() => setStyle(reveal.id)}><span className="reveal-icon">{reveal.icon}</span><strong>{reveal.label}</strong><small>{reveal.help}</small></button>)}</div></fieldset>
     {error && <p className={`form-feedback ${shareUrl ? "success" : ""}`} role="status">{error}</p>}
     {shareUrl && <div className="share-result"><span>ลิงก์การ์ดส่วนตัว</span><input readOnly value={shareUrl} aria-label="ลิงก์การ์ดที่สร้างแล้ว" onFocus={(e) => e.currentTarget.select()} /><button type="button" className="button button-dark" onClick={copyLink}>คัดลอกลิงก์ ↗</button><small>เก็บลิงก์นี้ไว้ให้ดี ใครมีลิงก์จะเปิดการ์ดได้เมื่อถึงเวลา</small></div>}
-    <button className="button button-dark submit-button" type="submit" disabled={busy}>{busy ? "กำลังเก็บความทรงจำ…" : "สร้างลิงก์การ์ดส่วนตัว　↗"}</button><p className="privacy-hint"><span>◈</span> ข้อความถูกเข้ารหัส และเปิดอ่านได้หลังถึงเวลาที่ตั้งไว้</p>
+    <button className="button button-dark submit-button" type="submit" disabled={busy || cooldownSeconds > 0}>{busy ? "กำลังเก็บความทรงจำ…" : cooldownSeconds > 0 ? `รออีก ${cooldownSeconds} วินาที` : "สร้างลิงก์การ์ดส่วนตัว　↗"}</button><p className="privacy-hint"><span>◈</span> สร้างการ์ดแต่ละครั้งเว้นระยะ 10 วินาที · ข้อความถูกเข้ารหัสและเปิดอ่านได้ตามเวลาที่ตั้งไว้</p>
   </form><aside className="form-aside"><div className="aside-art"><div className="aside-sun">✳</div><div className="aside-postcard"><small>TO SOMEONE SPECIAL</small><strong>เปิดอ่าน<br />เมื่อถึงเวลา</strong><span>01 . 01 . 2027</span></div><div className="aside-spark spark-1">✧</div><div className="aside-spark spark-2">✦</div></div><p>คำพูดธรรมดา ๆ<br />อาจกลายเป็นความทรงจำที่พิเศษที่สุด</p></aside></div>;
 }

@@ -29,10 +29,6 @@ export async function POST(request: NextRequest) {
     if (!["puzzle", "curtain", "glow"].includes(style)) {
       return NextResponse.json({ error: "รูปแบบการเปิดไม่ถูกต้อง" }, { status: 400 });
     }
-    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    const { data: allowed, error: limitError } = await getSupabaseAdmin().rpc("consume_greeting_create_limit", { p_client_hash: hashClientAddress(address) });
-    if (limitError) throw limitError;
-    if (!allowed) return NextResponse.json({ error: "สร้างการ์ดหลายครั้งเกินไป ลองใหม่อีกสักพักนะ" }, { status: 429, headers: { "Cache-Control": "no-store" } });
     const photo = form.get("photo");
     if (photo && photo instanceof File && photo.size > 0) {
       if (!allowedTypes.has(photo.type) || photo.size > MAX_PHOTO_BYTES) {
@@ -40,6 +36,10 @@ export async function POST(request: NextRequest) {
       }
       imagePath = `${crypto.randomUUID()}.${photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg"}`;
     }
+    const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || "unknown";
+    const { data: allowed, error: limitError } = await getSupabaseAdmin().rpc("consume_greeting_create_limit", { p_client_hash: hashClientAddress(address) });
+    if (limitError) throw limitError;
+    if (!allowed) return NextResponse.json({ error: "รออีก 10 วินาทีก่อนสร้างการ์ดใบถัดไปนะ" }, { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": "10" } });
     const token = newShareToken();
     const supabase = getSupabaseAdmin();
     if (imagePath && photo instanceof File) {

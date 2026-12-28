@@ -53,9 +53,16 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 .fireworks-copy{z-index:3}
 .fireworks-skip{z-index:4}
 .fireworks-leaving .fireworks-copy{animation:scene-fade-away .7s ease-in both}
-.scene-postcard{display:grid;place-items:center;overflow-y:auto;padding:28px;background:#101d31}
-.scene-postcard:before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#08142668,#08142680),url("/new-year-fireworks.png") center 43%/cover no-repeat;filter:saturate(.82);transform:scale(1.025)}
-.scene-postcard .postcard{position:relative;z-index:1;max-height:calc(100svh - 76px);overflow-y:auto;box-shadow:0 30px 90px #0009,0 0 0 10px #f9f0dc13}
+.scene-postcard{display:grid;place-items:center;overflow:hidden;padding:0;background:linear-gradient(180deg,#111b32,#432743 58%,#d48766)}
+.scene-postcard:before{display:none}
+.city-card-scene{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;height:100%;min-height:0;overflow:hidden}
+.city-night{position:absolute;z-index:0;inset:0;overflow:hidden;background:linear-gradient(180deg,#111b32,#432743 58%,#d48766)}
+.city-silhouette{position:absolute;inset:0;width:100%;height:100%;display:block}
+.city-night .fireworks-canvas{z-index:1;opacity:.95}
+.city-night:after{content:"";position:absolute;z-index:2;inset:0;pointer-events:none;background:linear-gradient(180deg,#101b3220 48%,#11162b32 100%),radial-gradient(ellipse at center,transparent 42%,#0914264a 100%)}
+.city-card-scene .postcard{position:relative;z-index:3;width:min(600px,calc(100vw - 36px));max-height:none;overflow:visible;padding:clamp(12px,2vw,20px);box-shadow:0 30px 90px #0009,0 0 0 10px #f9f0dc13}
+.city-card-scene .postcard-photo-wrap{height:clamp(155px,34svh,320px)}
+.city-card-scene .postcard-copy{padding:clamp(14px,2.3vw,23px) clamp(10px,2vw,20px) 8px}
 @keyframes scene-soft-in{from{opacity:0;transform:translateY(14px) scale(.985);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes scene-fade-away{to{opacity:0;transform:scale(1.025);filter:blur(12px)}}
 @keyframes envelope-float{0%,100%{transform:translateY(0) rotate(-.8deg)}50%{transform:translateY(-8px) rotate(.8deg)}}
@@ -66,5 +73,5 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 @keyframes fireworks-scene-in{from{opacity:0}to{opacity:1}}
 @keyframes fireworks-image-in{from{opacity:0;transform:scale(1.08);filter:blur(12px) brightness(.55)}to{opacity:.88;transform:scale(1);filter:blur(0) brightness(1)}}
 @keyframes fireworks-title-in{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
-@media(max-width:560px){.scene-content{min-height:calc(100svh - 72px);width:100%}.envelope{width:205px;height:138px}.envelope-flap{border-left-width:101px;border-right-width:101px;border-top-width:77px}.envelope-note{font-size:.88rem}.fireworks-copy{padding:18px}.fireworks-copy .overline{font-size:.55rem}.fireworks-copy>span{font-size:.8rem}.fireworks-skip{right:14px;bottom:17px;padding:9px 12px;font-size:.73rem}.scene-postcard{padding:16px}.scene-postcard .postcard{max-height:calc(100svh - 38px)}}
+@media(max-width:560px){.scene-content{min-height:calc(100svh - 72px);width:100%}.envelope{width:205px;height:138px}.envelope-flap{border-left-width:101px;border-right-width:101px;border-top-width:77px}.envelope-note{font-size:.88rem}.fireworks-copy{padding:18px}.fireworks-copy .overline{font-size:.55rem}.fireworks-copy>span{font-size:.8rem}.fireworks-skip{right:14px;bottom:17px;padding:9px 12px;font-size:.73rem}.city-card-scene .postcard{width:calc(100vw - 28px);padding:11px}.city-card-scene .postcard-photo-wrap{height:clamp(150px,28svh,260px)}.city-card-scene .postcard-copy{padding:15px 8px 7px}.city-card-scene .postcard-from{margin:14px 0 18px}.city-card-scene .postcard-footer{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){.envelope,.envelope-halo,.envelope-scene,.envelope-opening .envelope-flap,.envelope-opening .envelope-paper,.envelope-opening .envelope-seal,.fireworks-scene,.fireworks-art,.fireworks-copy,.fireworks-leaving,.scene-postcard,.scene-postcard .postcard{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

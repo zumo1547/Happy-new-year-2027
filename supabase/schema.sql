@@ -24,6 +24,7 @@ create table if not exists public.greeting_create_limits (
   primary key (client_hash, window_start)
 );
 alter table public.greeting_create_limits enable row level security;
+alter table public.greeting_create_limits add column if not exists last_request_at timestamptz;
 revoke all on public.greeting_create_limits from anon, authenticated;
 grant select, insert, update, delete on public.greeting_create_limits to service_role;
 
@@ -34,16 +35,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  current_count integer;
   current_window timestamptz := date_trunc('hour', now());
 begin
   delete from public.greeting_create_limits where window_start < current_window - interval '24 hours';
-  insert into public.greeting_create_limits as limits (client_hash, window_start, create_count)
-  values (p_client_hash, current_window, 1)
+  insert into public.greeting_create_limits as limits (client_hash, window_start, create_count, last_request_at)
+  values (p_client_hash, current_window, 1, now())
   on conflict (client_hash, window_start)
-  do update set create_count = limits.create_count + 1
-  returning create_count into current_count;
-  return current_count <= 5;
+  do update set create_count = limits.create_count + 1, last_request_at = now()
+  where coalesce(limits.last_request_at, '-infinity'::timestamptz) <= now() - interval '10 seconds'
+  returning true;
+  return found;
 end;
 $$;
 revoke all on function public.consume_greeting_create_limit(text) from public, anon, authenticated;
