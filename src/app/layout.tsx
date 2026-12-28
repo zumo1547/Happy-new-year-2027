@@ -12,20 +12,23 @@ export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://happy-new-year-2027-vert.vercel.app"),
   title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
   description: "ส่งคำอวยพรและความทรงจำดี ๆ ให้คนสำคัญ ด้วยการ์ดปีใหม่ 2027 ที่เปิดได้ตามเวลาที่คุณเลือก",
+  applicationName: "ส่งความสุข 2027",
+  keywords: ["การ์ดปีใหม่ 2027", "การ์ดอวยพรออนไลน์", "การ์ดปีใหม่ส่วนตัว", "ตั้งเวลาเปิดการ์ด", "คำอวยพรปีใหม่"],
+  alternates: { canonical: "/" },
   referrer: "strict-origin",
   openGraph: {
     type: "website",
     locale: "th_TH",
     siteName: "ส่งความสุข 2027",
     title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
-    description: "การ์ดปีใหม่และคำอวยพรเล็ก ๆ ที่ตั้งเวลาเปิดให้คนสำคัญได้",
-    images: [{ url: "/new-year-fireworks.png", width: 1536, height: 1536, alt: "พลุหลากสีฉลองปีใหม่ 2027" }],
+    description: "สร้างการ์ดปีใหม่ส่วนตัว เขียนคำอวยพร แนบรูป และตั้งเวลาเปิดส่งให้คนสำคัญ",
+    images: [{ url: "/og-new-year-2027.png?v=2", width: 1200, height: 630, alt: "ส่งความสุข 2027 — มีคำอวยพรและการ์ดปีใหม่แสนพิเศษรอส่งถึงคุณ" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
-    description: "ส่งคำอวยพรและความทรงจำดี ๆ ให้คนสำคัญในปีใหม่ 2027",
-    images: ["/new-year-fireworks.png"],
+    description: "สร้างการ์ดปีใหม่ส่วนตัว พร้อมคำอวยพร ความทรงจำ และเวลาที่เลือกเปิดได้เอง",
+    images: ["/og-new-year-2027.png?v=2"],
   },
 };
 

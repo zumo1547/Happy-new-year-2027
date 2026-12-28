@@ -5,22 +5,22 @@ import { OpenGreeting } from "@/components/open-greeting";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "มีความทรงจำปีใหม่รอเปิดอยู่ ✨ | ส่งความสุข 2027",
-  description: "มีคำอวยพรและความทรงจำเล็ก ๆ รอเปิดให้คุณในปีใหม่นี้",
+  title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌 | ส่งความสุข 2027",
+  description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
   robots: { index: false, follow: false },
   openGraph: {
     type: "website",
     locale: "th_TH",
     siteName: "ส่งความสุข 2027",
-    title: "มีความทรงจำปีใหม่รอเปิดอยู่ ✨",
-    description: "เปิดการ์ดปีใหม่และรับคำอวยพรพิเศษ เมื่อถึงเวลาที่กำหนด",
-    images: [{ url: "/new-year-fireworks.png", width: 1536, height: 1536, alt: "พลุหลากสีฉลองปีใหม่ 2027" }],
+    title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌",
+    description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
+    images: [{ url: "/og-new-year-2027.png?v=2", width: 1200, height: 630, alt: "มีคำอวยพรและการ์ดปีใหม่แสนพิเศษรอส่งถึงคุณ" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "มีความทรงจำปีใหม่รอเปิดอยู่ ✨",
-    description: "เปิดการ์ดปีใหม่และรับคำอวยพรพิเศษ เมื่อถึงเวลาที่กำหนด",
-    images: ["/new-year-fireworks.png"],
+    title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌",
+    description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
+    images: ["/og-new-year-2027.png?v=2"],
   },
 };
 
