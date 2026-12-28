@@ -75,3 +75,29 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 @keyframes fireworks-title-in{from{opacity:0;transform:translateY(16px) scale(.97);filter:blur(5px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @media(max-width:560px){.scene-content{min-height:calc(100svh - 72px);width:100%}.envelope{width:205px;height:138px}.envelope-flap{border-left-width:101px;border-right-width:101px;border-top-width:77px}.envelope-note{font-size:.88rem}.fireworks-copy{padding:18px}.fireworks-copy .overline{font-size:.55rem}.fireworks-copy>span{font-size:.8rem}.fireworks-skip{right:14px;bottom:17px;padding:9px 12px;font-size:.73rem}.city-card-scene .postcard{width:calc(100vw - 28px);padding:11px}.city-card-scene .postcard-photo-wrap{height:clamp(150px,28svh,260px)}.city-card-scene .postcard-copy{padding:15px 8px 7px}.city-card-scene .postcard-from{margin:14px 0 18px}.city-card-scene .postcard-footer{padding-top:10px}}
 @media(prefers-reduced-motion:reduce){.envelope,.envelope-halo,.envelope-scene,.envelope-opening .envelope-flap,.envelope-opening .envelope-paper,.envelope-opening .envelope-seal,.fireworks-scene,.fireworks-art,.fireworks-copy,.fireworks-leaving,.scene-postcard,.scene-postcard .postcard{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+/* Let the postcard sit directly over a full-screen animated city sky. */
+.open-shell:has(.scene-postcard){display:block;min-height:100svh;padding:0;overflow:hidden;background:#0a1428}
+.open-sky-unlocked:has(.scene-postcard){position:fixed;inset:0;width:100vw;height:100svh;min-height:100svh;margin:0;padding:0;border:0;border-radius:0;overflow:hidden;background:none}
+.open-sky-unlocked:has(.scene-postcard):before{display:none}
+.open-sky-unlocked:has(.scene-postcard)>footer{display:none}
+.open-sky-unlocked:has(.scene-postcard) .scene-postcard{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.city-card-scene{min-height:100svh}
+.city-night{background:linear-gradient(180deg,#101a35 0%,#35233f 52%,#bb7469 100%)}
+.city-night:before{content:"";position:absolute;z-index:0;inset:-15%;pointer-events:none;background:radial-gradient(ellipse at 22% 54%,#b976a735,transparent 38%),radial-gradient(ellipse at 76% 43%,#e2a36a2c,transparent 40%);animation:city-aurora 16s ease-in-out infinite alternate}
+.city-silhouette{z-index:0;width:108%;left:-4%;animation:city-drift 32s ease-in-out infinite alternate;transform-origin:center bottom}
+.city-moon-glow{transform-box:fill-box;transform-origin:center;animation:moon-breathe 5.5s ease-in-out infinite}
+.city-moon{transform-box:fill-box;transform-origin:center;animation:moon-glow 5.5s ease-in-out infinite}
+.city-distant{animation:city-far-drift 24s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center bottom}
+.city-window-light{animation:window-twinkle 3.8s ease-in-out infinite alternate}
+.city-card-scene .postcard{width:min(640px,calc(100vw - 36px));padding:clamp(14px,2vw,22px);box-shadow:0 22px 75px #070d1c66;border:1px solid #fff9;border-radius:8px}
+.city-card-scene .postcard-photo-wrap{height:clamp(190px,38svh,360px);background:#e8e0d2}
+.city-card-scene .postcard-photo{object-fit:contain;background:#e8e0d2}
+.city-card-scene .postcard-copy{padding:clamp(15px,2vw,22px) clamp(8px,1.4vw,16px) 7px}
+@keyframes city-aurora{0%{transform:translate3d(-2%,1%,0) scale(1);opacity:.55}100%{transform:translate3d(2%,-1%,0) scale(1.06);opacity:1}}
+@keyframes city-drift{0%{transform:translateX(-1%) scale(1)}100%{transform:translateX(1%) scale(1.025)}}
+@keyframes city-far-drift{0%{transform:translateX(-.7%)}100%{transform:translateX(.7%)}}
+@keyframes moon-breathe{0%,100%{opacity:.07;transform:scale(.92)}50%{opacity:.16;transform:scale(1.08)}}
+@keyframes moon-glow{0%,100%{opacity:.66}50%{opacity:.84}}
+@keyframes window-twinkle{0%,100%{opacity:.42}48%{opacity:.72}62%{opacity:.52}82%{opacity:.8}}
+@media(max-width:560px){.city-card-scene{padding:20px 0}.city-card-scene .postcard{width:calc(100vw - 34px);padding:12px}.city-card-scene .postcard-photo-wrap{height:clamp(175px,32svh,280px)}.city-card-scene .postcard-copy{padding:15px 7px 6px}}
+@media(prefers-reduced-motion:reduce){.city-night:before,.city-silhouette,.city-moon,.city-moon-glow,.city-distant,.city-window-light{animation:none!important}}

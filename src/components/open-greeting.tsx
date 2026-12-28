@@ -17,12 +17,12 @@ function CitySkyline() {
       <pattern id="city-windows" width="34" height="42" patternUnits="userSpaceOnUse"><rect x="7" y="8" width="8" height="13" rx="1" fill="#ffd99a" opacity=".58"/><rect x="22" y="25" width="6" height="10" rx="1" fill="#ffc785" opacity=".34"/></pattern>
     </defs>
     <rect width="1440" height="900" fill="url(#city-sky)"/>
-    <circle cx="1150" cy="178" r="68" fill="#ffe3ad" opacity=".74"/>
-    <circle cx="1150" cy="178" r="105" fill="#ffe3ad" opacity=".08"/>
+    <circle className="city-moon-glow" cx="1150" cy="178" r="105" fill="#ffe3ad" opacity=".08"/>
+    <circle className="city-moon" cx="1150" cy="178" r="68" fill="#ffe3ad" opacity=".74"/>
     <path d="M0 590 Q260 535 470 600 T910 575 T1440 590 V900 H0Z" fill="url(#city-glow)" opacity=".65"/>
-    <path d="M0 900V600h76v-84h80v84h48V445h101v155h62V520h60v80h62V395h112v205h55V500h72v100h44V455h90v145h65V530h62v70h46V420h104v180h62V500h75v100h72V455h72v145h62V900Z" fill="#121b31"/>
-    <path d="M0 900V660h64V545h44v115h53V490h80v170h52V570h42v90h54V470h115v190h48V535h58v125h54V585h45v75h48V500h93v160h43V555h66v105h66V480h111v180h57V535h68v125h52V575h70v85h61V900Z" fill="#0b1528"/>
-    <path d="M0 900V600h76v-84h80v84h48V445h101v155h62V520h60v80h62V395h112v205h55V500h72v100h44V455h90v145h65V530h62v70h46V420h104v180h62V500h75v100h72V455h72v145h62V900Z" fill="url(#city-windows)" opacity=".65"/>
+    <g className="city-distant"><path d="M0 900V600h76v-84h80v84h48V445h101v155h62V520h60v80h62V395h112v205h55V500h72v100h44V455h90v145h65V530h62v70h46V420h104v180h62V500h75v100h72V455h72v145h62V900Z" fill="#121b31"/></g>
+    <g className="city-near"><path d="M0 900V660h64V545h44v115h53V490h80v170h52V570h42v90h54V470h115v190h48V535h58v125h54V585h45v75h48V500h93v160h43V555h66v105h66V480h111v180h57V535h68v125h52V575h70v85h61V900Z" fill="#0b1528"/>
+    <path className="city-window-light" d="M0 900V600h76v-84h80v84h48V445h101v155h62V520h60v80h62V395h112v205h55V500h72v100h44V455h90v145h65V530h62v70h46V420h104v180h62V500h75v100h72V455h72v145h62V900Z" fill="url(#city-windows)" opacity=".65"/></g>
     <path d="M0 806 Q220 770 390 808 T760 804 T1120 800 T1440 818 V900H0Z" fill="#081426"/>
     <path d="M0 838H1440" stroke="#f6c987" strokeOpacity=".32" strokeWidth="2"/>
   </svg>;
