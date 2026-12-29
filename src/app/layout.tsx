@@ -14,6 +14,7 @@ export const metadata: Metadata = {
   title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
   description: "ส่งคำอวยพรและความทรงจำดี ๆ ให้คนสำคัญ ด้วยการ์ดปีใหม่ 2027 ที่เปิดได้ตามเวลาที่คุณเลือก",
   applicationName: "ส่งความสุข 2027",
+  icons: { icon: "/icon.svg", shortcut: "/icon.svg" },
   keywords: ["การ์ดปีใหม่ 2027", "การ์ดอวยพรออนไลน์", "การ์ดปีใหม่ส่วนตัว", "ตั้งเวลาเปิดการ์ด", "คำอวยพรปีใหม่"],
   alternates: { canonical: "/" },
   referrer: "strict-origin",

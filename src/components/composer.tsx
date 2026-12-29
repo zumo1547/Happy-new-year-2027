@@ -4,6 +4,7 @@
 
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
+import { BrandMark } from "@/components/brand-mark";
 
 export function Composer() {
   const { language, t } = useLanguage();
@@ -76,5 +77,5 @@ export function Composer() {
     {error && <p className={`form-feedback ${shareUrl ? "success" : ""}`} role="status">{error}</p>}
     {shareUrl && <div className="share-result"><span>{t.shareLabel}</span><input readOnly value={shareUrl} aria-label={t.shareLabel} onFocus={(e) => e.currentTarget.select()} /><button type="button" className="button button-dark" onClick={copyLink}>{t.copyLink}</button><small>{t.shareHelp}</small></div>}
     <button className="button button-dark submit-button" type="submit" disabled={busy || cooldownSeconds > 0}>{busy ? t.creating : cooldownSeconds > 0 ? t.waitSeconds.replace("{seconds}", String(cooldownSeconds)) : t.createLink}</button><p className="privacy-hint"><span>◈</span> {t.privacyHint}</p>
-  </form><aside className="form-aside"><div className="aside-art"><div className="aside-sun">✳</div><div className="aside-postcard"><small>{t.asideLabel}</small><strong>{t.asideTitleA}<br />{t.asideTitleB}</strong><span>01 . 01 . 2027</span></div><div className="aside-spark spark-1">✧</div><div className="aside-spark spark-2">✦</div></div><p>{t.asideCopyA}<br />{t.asideCopyB}</p></aside></div>;
+  </form><aside className="form-aside"><div className="aside-art"><BrandMark className="aside-sun-mark" /><div className="aside-postcard"><small>{t.asideLabel}</small><strong>{t.asideTitleA}<br />{t.asideTitleB}</strong><span>01 . 01 . 2027</span></div><div className="aside-spark spark-1">✧</div><div className="aside-spark spark-2">✦</div></div><p>{t.asideCopyA}<br />{t.asideCopyB}</p></aside></div>;
 }

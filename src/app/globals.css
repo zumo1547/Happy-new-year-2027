@@ -155,3 +155,11 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 .admin-privacy{color:#aeb9c8;font-size:.78rem;margin-top:18px}
 @media(max-width:800px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-panels{grid-template-columns:1fr}}
 @media(max-width:560px){.admin-login-card{padding:26px 20px}.admin-content{width:calc(100% - 24px)}.admin-heading{align-items:flex-start;flex-direction:column}.admin-stat-grid article{padding:15px}.admin-stat-grid strong{font-size:1.65rem}.admin-panel{padding:16px}.admin-chart{gap:3px}.admin-top{padding:0 14px}.admin-logout{font-size:.7rem;padding:7px 10px}}
+.brand-mark{display:block;width:1.4rem;height:1.4rem;flex:none}
+.footer-brand-mark{display:inline-block;width:1rem;height:1rem;margin-right:4px;vertical-align:-.12em;color:var(--gold)}
+.loading-star{width:3rem;height:3rem}
+.count-flower{display:block;width:2.2rem;height:2.2rem;margin:0 auto 18px}
+.envelope-mark{width:18px;height:18px}
+.photo-placeholder-mark{width:3rem;height:3rem}
+.photo-stamp-mark{display:inline-block;width:.8rem;height:.8rem;vertical-align:-.12em}
+.aside-sun-mark{position:absolute;top:27px;right:34px;width:2rem;height:2rem;color:var(--gold);animation:twinkle 3s infinite}
