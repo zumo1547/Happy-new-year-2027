@@ -104,14 +104,13 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 @media(max-width:560px){.city-card-scene{padding:20px 0}.city-card-scene .postcard{width:calc(100vw - 34px);padding:12px}.city-card-scene .postcard-photo{max-height:36svh}.city-card-scene .postcard-photo-wrap:has(.photo-placeholder){min-height:clamp(175px,28svh,250px)}.city-card-scene .postcard-copy{padding:15px 7px 6px}}
 @media(prefers-reduced-motion:reduce){.city-night:before,.city-silhouette,.city-moon,.city-moon-glow,.city-distant,.city-window-light{animation:none!important}}
 .topbar-actions{display:flex;align-items:center;gap:clamp(12px,2vw,28px)}
-.admin-link{font-size:.7rem;color:#8f9bac}
 .language-switch{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #ffffff35;border-radius:999px;color:#b8c3d0;font-size:.7rem;line-height:1}
 .language-switch button{padding:3px 5px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:inherit;font-weight:600;opacity:.68}
 .language-switch button[aria-pressed="true"]{color:#f2d18b;opacity:1}
 .language-switch button:focus-visible{outline:2px solid #f2d18b;outline-offset:2px;border-radius:4px}
 .open-language-switch{position:fixed;z-index:20;top:18px;right:20px}
 .open-shell>.open-language-switch{position:absolute}
-@media(max-width:560px){.topbar{padding:0 5vw}.topbar-actions{gap:10px}.top-link{font-size:.72rem}.admin-link{display:none}.language-switch{gap:3px;padding:4px 6px}.open-language-switch{top:12px;right:12px}}
+@media(max-width:560px){.topbar{padding:0 5vw}.topbar-actions{gap:10px}.top-link{font-size:.72rem}.language-switch{gap:3px;padding:4px 6px}.open-language-switch{top:12px;right:12px}}
 .admin-page{min-height:100svh;background:radial-gradient(ellipse at 50% 0,#182c4b,#071426 62%);color:#f8f2e7;padding:0 0 60px}
 .admin-top{min-height:72px;padding:0 clamp(18px,6vw,86px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #ffffff15}
 .admin-top>div{display:flex;align-items:center;gap:18px}

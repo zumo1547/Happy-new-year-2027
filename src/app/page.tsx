@@ -7,7 +7,7 @@ import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
 export default function Home() {
   const { t } = useLanguage();
   return <main>
-    <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">✳</span> {t.brand} <span className="brand-year">2027</span></a><div className="topbar-actions"><a className="top-link" href="#how">{t.navHow} <span aria-hidden="true">↗</span></a><LanguageSwitcher /><a className="admin-link" href="/admin">{t.admin}</a></div></header>
+    <header className="topbar"><a className="brand" href="#top"><span className="brand-mark">✳</span> {t.brand} <span className="brand-year">2027</span></a><div className="topbar-actions"><a className="top-link" href="#how">{t.navHow} <span aria-hidden="true">↗</span></a><LanguageSwitcher /></div></header>
     <section className="hero" id="top">
       <div className="hero-stars" aria-hidden="true"><i>✦</i><i>✧</i><i>✷</i><i>✦</i><i>✧</i></div>
       <div className="hero-copy"><p className="overline">{t.heroOverline}</p><h1>{t.heroTitleA}<br />{t.heroTitleB}<span>{t.heroTitleC}</span></h1><p className="hero-description">{t.heroDescriptionA}<br className="desktop-break" />{t.heroDescriptionB}</p><a href="#make" className="button button-gold">{t.startCard} <span aria-hidden="true">↓</span></a></div>

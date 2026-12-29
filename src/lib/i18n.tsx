@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 export type Language = "th" | "en";
 const th = {
-  language: "ภาษา", switchLanguage: "เปลี่ยนภาษา", brand: "ส่งความสุข", navHow: "วิธีใช้งาน", admin: "แอดมิน",
+  language: "ภาษา", switchLanguage: "เปลี่ยนภาษา", brand: "ส่งความสุข", navHow: "วิธีใช้งาน",
   heroOverline: "A LITTLE MAGIC FOR SOMEONE SPECIAL", heroTitleA: "ปีใหม่นี้", heroTitleB: "มีอะไรอยาก", heroTitleC: "บอกไหม",
   heroDescriptionA: "ส่งความรู้สึกดี ๆ ไปถึงคนสำคัญ", heroDescriptionB: "ด้วยการ์ดที่เปิดได้ในเวลาที่คุณเลือก", startCard: "เริ่มทำการ์ด",
   heroFoot: "ความทรงจำที่ค่อย ๆ เปิดเผย", introEyebrow: "ไม่ใช่แค่การ์ดอวยพร", introA: "แต่เป็นช่วงเวลาพิเศษ", introB: "ที่รอให้เปิดพร้อมกัน",
@@ -28,7 +28,7 @@ const th = {
 } as const;
 
 const en: Record<keyof typeof th, string> = {
-  language: "Language", switchLanguage: "Change language", brand: "Send Joy", navHow: "How it works", admin: "Admin",
+  language: "Language", switchLanguage: "Change language", brand: "Send Joy", navHow: "How it works",
   heroOverline: "A LITTLE MAGIC FOR SOMEONE SPECIAL", heroTitleA: "This New Year", heroTitleB: "is there something", heroTitleC: "to say?",
   heroDescriptionA: "Send a little love to someone special", heroDescriptionB: "with a card that opens when you choose", startCard: "Create a card",
   heroFoot: "A memory, slowly revealed", introEyebrow: "More than a greeting card", introA: "A special little moment", introB: "waiting to be opened together",
