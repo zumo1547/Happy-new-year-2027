@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useSyncExternalStore, type ReactNode } from "react";
 
 export type Language = "th" | "en";
 const th = {
@@ -55,17 +55,31 @@ type Messages = Record<keyof typeof th, string>;
 const dictionaries: Record<Language, Messages> = { th, en };
 type LanguageContextValue = { language: Language; setLanguage: (language: Language) => void; t: Messages };
 const LanguageContext = createContext<LanguageContextValue | null>(null);
+const languageListeners = new Set<() => void>();
+
+function subscribeToLanguage(listener: () => void) {
+  languageListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    languageListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function getStoredLanguage(): Language {
+  return window.localStorage.getItem("hpy-language") === "en" ? "en" : "th";
+}
+
+function getServerLanguage(): Language {
+  return "th";
+}
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, set] = useState<Language>("th");
-  useEffect(() => {
-    const saved = window.localStorage.getItem("hpy-language");
-    if (saved === "th" || saved === "en") set(saved);
-  }, []);
+  const language = useSyncExternalStore(subscribeToLanguage, getStoredLanguage, getServerLanguage);
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const setLanguage = useCallback((value: Language) => {
-    set(value);
     window.localStorage.setItem("hpy-language", value);
+    languageListeners.forEach((listener) => listener());
   }, []);
   const value = useMemo(() => ({ language, setLanguage, t: dictionaries[language] }), [language, setLanguage]);
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

@@ -4,6 +4,7 @@ out/
 build/
 coverage/
 .vercel/
+AGENTS.md
 .env*
 !.env.example
 npm-debug.log*

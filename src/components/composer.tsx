@@ -1,6 +1,8 @@
 "use client";
 
-import { ChangeEvent, FormEvent, useEffect, useState } from "react";
+/* eslint-disable @next/next/no-img-element -- The photo preview uses a local blob URL and must not go through the image optimizer. */
+
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 
 export function Composer() {
@@ -15,17 +17,15 @@ export function Composer() {
   const [style, setStyle] = useState("puzzle");
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const previewUrl = useRef<string | null>(null);
   const [shareUrl, setShareUrl] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
-  useEffect(() => {
-    if (!photo) { setPreview(null); return; }
-    const url = URL.createObjectURL(photo);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [photo]);
+  useEffect(() => () => {
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+  }, []);
 
   useEffect(() => {
     if (cooldownSeconds <= 0) return;
@@ -38,7 +38,11 @@ export function Composer() {
     if (file && (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type) || file.size > 3 * 1024 * 1024)) {
       setError(t.photoError); event.target.value = ""; return;
     }
-    setError(""); setPhoto(file);
+    setError("");
+    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    previewUrl.current = file ? URL.createObjectURL(file) : null;
+    setPreview(previewUrl.current);
+    setPhoto(file);
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {

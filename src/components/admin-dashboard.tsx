@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
 
 type Overview = {
@@ -17,7 +18,7 @@ type Overview = {
 export function AdminDashboard() {
   const { language, t } = useLanguage();
   const [signedIn, setSignedIn] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -39,6 +40,8 @@ export function AdminDashboard() {
     } finally { setLoading(false); }
   }, [t.adminError]);
 
+  // Check the existing HttpOnly session on arrival so an authenticated admin can resume the dashboard.
+  // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { void loadOverview(); }, [loadOverview]);
 
   async function signIn(event: FormEvent<HTMLFormElement>) {
@@ -66,7 +69,7 @@ export function AdminDashboard() {
   const formatDate = (value: string) => new Intl.DateTimeFormat(dateLocale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
 
   return <main className="admin-page">
-    <header className="admin-top"><a className="brand" href="/"><span className="brand-mark">✳</span> {t.brand} <span className="brand-year">2027</span></a><div><LanguageSwitcher />{signedIn && <button className="admin-logout" onClick={signOut}>{t.adminLogout}</button>}</div></header>
+    <header className="admin-top"><Link className="brand" href="/"><span className="brand-mark">✳</span> {t.brand} <span className="brand-year">2027</span></Link><div><LanguageSwitcher />{signedIn && <button className="admin-logout" onClick={signOut}>{t.adminLogout}</button>}</div></header>
     {!signedIn ? <section className="admin-login-card"><span className="admin-emblem">✦</span><p className="overline">PRIVATE ADMIN AREA</p><h1>{t.adminSignIn}</h1><p>{t.adminSubtitle}</p><form onSubmit={signIn}><label>{t.adminPassword}<input required type="password" autoComplete="current-password" maxLength={512} value={password} onChange={(event) => setPassword(event.target.value)} /></label><button className="button button-dark" disabled={busy}>{busy ? t.adminLoading : t.adminSignIn}</button></form>{error && <p className="admin-error" role="alert">{error}</p>}</section> : <section className="admin-content">
       <div className="admin-heading"><div><p className="overline">PRIVATE ADMIN AREA</p><h1>{t.adminTitle}</h1><p>{t.adminSubtitle}</p></div><button className="admin-refresh" onClick={() => void loadOverview()} disabled={loading}>{loading ? "…" : "↻"} {language === "th" ? "รีเฟรช" : "Refresh"}</button></div>
       {overview && <>

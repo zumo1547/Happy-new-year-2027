@@ -1,6 +1,9 @@
 "use client";
 
+/* eslint-disable @next/next/no-img-element -- Greeting photos use a token-gated, no-store response and should bypass image optimization. */
+
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { FireworksCanvas } from "@/components/fireworks-canvas";
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
 
@@ -80,7 +83,7 @@ export function OpenGreeting({ token }: { token: string }) {
     return () => window.clearTimeout(timer);
   }, [phase]);
 
-  if (error) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-error"><span>✧</span><h1>{t.notFound}</h1><p>{error}</p><a href="/">{t.backHome}</a></div></main>;
+  if (error) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-error"><span>✧</span><h1>{t.notFound}</h1><p>{error}</p><Link href="/">{t.backHome}</Link></div></main>;
   if (!data) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-loading"><span className="loading-star">✳</span><p>{t.loading}</p></div></main>;
   if (data.state === "locked") return <main className="open-shell"><div className="open-sky"><div className="open-language-switch"><LanguageSwitcher /></div><span className="sky-star star-a">✦</span><span className="sky-star star-b">✧</span><span className="sky-star star-c">✷</span><div className="count-card"><p className="overline">{t.waitingOverline}</p><div className="count-flower">✳</div><h1>{t.waitingTitleA}<br />{t.waitingTitleB}</h1><p>{t.waitingBody}</p><div className="countdown">{[[timeLeft.days, language === "th" ? "วัน" : "days"], [timeLeft.hours, language === "th" ? "ชั่วโมง" : "hours"], [timeLeft.minutes, language === "th" ? "นาที" : "mins"], [timeLeft.seconds, language === "th" ? "วินาที" : "secs"]].map(([n, label]) => <div key={String(label)}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div><p className="count-date">{new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", { dateStyle: "long", timeStyle: "short" }).format(new Date(data.openAt))}</p><span className="sealed-label"><i></i> {t.sealed}</span></div><footer>✳ {t.brand} 2027</footer></div></main>;
 
