@@ -94,6 +94,7 @@ export function OpenGreeting({ token }: { token: string }) {
       <div className="postcard-photo-wrap">{data.photoUrl ? <img className={`postcard-photo ${data.style === "puzzle" && pieces < 6 ? `piece-cover piece-count-${pieces}` : ""}`} src={data.photoUrl} alt={`${t.photoMemory} ${t.to} ${data.to}`} /> : <div className="photo-placeholder"><BrandMark className="photo-placeholder-mark" /><span>{t.photoMemory}</span></div>}<span className="photo-stamp"><BrandMark className="photo-stamp-mark" /> 2027</span></div>
       {data.style === "puzzle" && pieces < 6 && <button className="puzzle-tap" onClick={() => setPieces((count) => Math.min(6, count + 1))}>{t.puzzleTap} <span>{pieces} / 6</span></button>}
       <div className="postcard-copy"><p className="postcard-to">{t.to} {data.to} <span>♡</span></p><div className="postcard-message">{data.message}</div><p className="postcard-from">{t.from} <strong>{data.from}</strong></p><div className="postcard-footer"><span>HAPPY NEW YEAR</span><strong>2027</strong><span>{t.cardYear}</span></div></div>
-    </article>{(data.style !== "puzzle" || pieces >= 6) && <ShareCardActions />}</div>}
+      {(data.style !== "puzzle" || pieces >= 6) && <ShareCardActions />}
+    </article></div>}
   </div><footer><BrandMark className="footer-brand-mark" /> {t.brand} 2027</footer></div></main>;
 }

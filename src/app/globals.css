@@ -130,6 +130,19 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 @media(max-width:560px){.open-loading{min-height:60svh;padding:20px}.share-card-actions{width:calc(100vw - 30px);margin-top:14px}.share-icon-row{gap:9px}.share-icon-button{width:38px;height:38px}.share-card-hint{max-width:340px;font-size:.61rem}.open-sky-unlocked:has(.scene-postcard) .scene-postcard{padding-top:max(28px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}}
 @media(max-height:560px) and (orientation:landscape){.open-sky-unlocked:has(.scene-postcard) .scene-postcard{padding:22px 0}.city-card-scene{padding:12px 0}.city-card-scene .postcard{width:min(620px,calc(100vw - 48px))}.city-card-scene .postcard-photo{max-height:42svh}.share-card-actions{margin-top:12px}.share-memory-button{min-height:38px;padding:7px 15px}.share-icon-row{margin-top:8px}.share-icon-button{width:34px;height:34px}}
 @media(prefers-reduced-motion:reduce){.share-memory-button,.share-icon-button{transition:none}}
+.city-card-scene .postcard .share-card-actions{width:100%;margin:13px 0 0;padding:11px 0 1px;border:0;border-top:1px solid #d9d1c0;border-radius:0;background:transparent;color:#85785d;text-align:center;box-shadow:none;animation:share-card-in .5s ease both;backdrop-filter:none}
+.share-card-label{margin:0;color:#9a845c;font-size:.59rem;letter-spacing:.04em}
+.share-icon-row{gap:9px;margin-top:8px}
+.share-icon-button{width:32px;height:32px;border-color:#d8c69f;background:#fffaf0;color:#806b43;box-shadow:0 2px 7px #72592712;backdrop-filter:none}
+.share-icon-button:hover{border-color:#b99557;background:#f8edd6;color:#26344a}
+.share-icon-button.share-main-icon{border-color:#d4b06c;background:#dfc17e;color:#17243b}
+.share-icon-button.share-main-icon:hover{background:#edd08e}
+.share-icon-button svg{width:15px;height:15px}
+.share-icon-button.share-facebook{font-size:1.08rem}
+.share-icon-button.share-x{font-size:.9rem}
+.share-icon-button.share-line{font-size:.5rem}
+.city-card-scene .postcard .share-card-feedback{margin:6px 0 0;color:#7e704f;font-size:.64rem;text-shadow:none}
+@media(max-width:560px){.city-card-scene .postcard .share-card-actions{margin-top:10px;padding-top:9px}.share-icon-row{gap:8px}.share-icon-button{width:30px;height:30px}}
 .topbar-actions{display:flex;align-items:center;gap:clamp(12px,2vw,28px)}
 .language-switch{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #ffffff35;border-radius:999px;color:#b8c3d0;font-size:.7rem;line-height:1}
 .language-switch button{padding:3px 5px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:inherit;font-weight:600;opacity:.68}

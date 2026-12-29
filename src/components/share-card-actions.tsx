@@ -123,18 +123,15 @@ export function ShareCardActions() {
   const encodedText = encodeURIComponent(shareText);
 
   return <section className="share-card-actions" aria-label={english ? "Share this greeting" : "แชร์การ์ดอวยพรนี้"}>
-    <button className="share-memory-button" type="button" onClick={() => void shareCard()}>
-      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
-      {english ? "Share this little memory" : "แชร์ความทรงจำเล็ก ๆ นี้"}
-    </button>
+    <p className="share-card-label">{english ? "Share this memory" : "ส่งต่อความทรงจำ"}</p>
     <div className="share-icon-row" aria-label={english ? "More sharing options" : "ตัวเลือกแชร์เพิ่มเติม"}>
+      <button className="share-icon-button share-main-icon" type="button" onClick={() => void shareCard()} aria-label={english ? "Share to an app" : "แชร์ไปยังแอป"} title={english ? "Share" : "แชร์"}><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg></button>
       <button className="share-icon-button" type="button" onClick={() => void saveStory()} aria-label={english ? "Save Instagram story image" : "บันทึกภาพสำหรับ Instagram Story"} title={english ? "Save story image" : "บันทึกภาพสตอรี่"}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="share-icon-dot" cx="17.5" cy="6.5" r=".8"/></svg></button>
       <button className="share-icon-button share-facebook" type="button" onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`)} aria-label="Facebook" title="Facebook">f</button>
       <button className="share-icon-button share-x" type="button" onClick={() => openShare(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`)} aria-label="X" title="X">𝕏</button>
       <button className="share-icon-button share-line" type="button" onClick={() => openShare(`https://social-plugins.line.me/lineit/share?url=${encodedUrl}`)} aria-label="LINE" title="LINE">LINE</button>
       <button className="share-icon-button" type="button" onClick={() => void copyLink()} aria-label={english ? "Copy card link" : "คัดลอกลิงก์การ์ด"} title={english ? "Copy link" : "คัดลอกลิงก์"}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button>
     </div>
-    <p className="share-card-hint">{english ? "Save the story image, then add your card link with Instagram’s link sticker." : "บันทึกภาพสตอรี่ แล้วเพิ่มลิงก์การ์ดด้วยสติกเกอร์ลิงก์ของ Instagram"}</p>
     {feedback && <p className="share-card-feedback" role="status">{feedback}</p>}
   </section>;
 }
