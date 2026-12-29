@@ -7,6 +7,11 @@ const STORY_WIDTH = 1080;
 const STORY_HEIGHT = 1920;
 
 async function createStoryImage(language: "th" | "en") {
+  await document.fonts.ready;
+  await Promise.all([
+    document.fonts.load('500 68px "Maitree"'),
+    document.fonts.load('500 38px "Anuphan Variable"'),
+  ]);
   const image = new Image();
   image.src = "/new-year-fireworks.png";
   await image.decode();
@@ -34,17 +39,17 @@ async function createStoryImage(language: "th" | "en") {
   context.shadowColor = "rgba(5, 10, 29, .55)";
   context.shadowBlur = 30;
   context.fillStyle = "#fff7e8";
-  context.font = "600 68px Georgia, serif";
+  context.font = '500 68px "Maitree", Georgia, serif';
   context.fillText("HAPPY NEW YEAR", STORY_WIDTH / 2, 1240, 950);
   context.fillStyle = "#f0cc83";
-  context.font = "600 150px Georgia, serif";
+  context.font = '500 150px "Maitree", Georgia, serif';
   context.fillText("2027", STORY_WIDTH / 2, 1400);
   context.shadowBlur = 0;
   context.fillStyle = "#fff7e8";
-  context.font = "500 38px Anuphan Variable, Tahoma, sans-serif";
+  context.font = '500 38px "Anuphan Variable", Tahoma, sans-serif';
   context.fillText(language === "th" ? "ส่งความสุข" : "SONG KHWAM SUK", STORY_WIDTH / 2, 1740);
   context.fillStyle = "rgba(255, 247, 232, .76)";
-  context.font = "400 26px Anuphan Variable, Tahoma, sans-serif";
+  context.font = '400 26px "Anuphan Variable", Tahoma, sans-serif';
   context.fillText("happy-new-year-2027-vert.vercel.app", STORY_WIDTH / 2, 1790);
 
   const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not export the story image")), "image/png"));
@@ -118,20 +123,18 @@ export function ShareCardActions() {
   const encodedText = encodeURIComponent(shareText);
 
   return <section className="share-card-actions" aria-label={english ? "Share this greeting" : "แชร์การ์ดอวยพรนี้"}>
-    <p className="share-card-eyebrow">{english ? "KEEP THE NEW YEAR MAGIC GOING" : "ส่งต่อความสุขปีใหม่นี้"}</p>
-    <h2>{english ? "Share this memory" : "แชร์ความทรงจำนี้"}</h2>
-    <p className="share-card-copy">{english ? "Share the card link in chat, or save the fireworks story image." : "ส่งลิงก์การ์ดในแชต หรือบันทึกภาพพลุสำหรับลงสตอรี่"}</p>
-    <div className="share-card-buttons">
-      <button className="share-primary" type="button" onClick={() => void shareCard()}>{english ? "Share to an app" : "แชร์ไปยังแอปต่าง ๆ"} <span aria-hidden="true">↗</span></button>
-      <button type="button" onClick={() => void saveStory()}>{english ? "Save story image" : "บันทึกภาพสตอรี่"}</button>
-      <button type="button" onClick={() => void copyLink()}>{english ? "Copy card link" : "คัดลอกลิงก์การ์ด"}</button>
+    <button className="share-memory-button" type="button" onClick={() => void shareCard()}>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" /></svg>
+      {english ? "Share this little memory" : "แชร์ความทรงจำเล็ก ๆ นี้"}
+    </button>
+    <div className="share-icon-row" aria-label={english ? "More sharing options" : "ตัวเลือกแชร์เพิ่มเติม"}>
+      <button className="share-icon-button" type="button" onClick={() => void saveStory()} aria-label={english ? "Save Instagram story image" : "บันทึกภาพสำหรับ Instagram Story"} title={english ? "Save story image" : "บันทึกภาพสตอรี่"}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle className="share-icon-dot" cx="17.5" cy="6.5" r=".8"/></svg></button>
+      <button className="share-icon-button share-facebook" type="button" onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`)} aria-label="Facebook" title="Facebook">f</button>
+      <button className="share-icon-button share-x" type="button" onClick={() => openShare(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`)} aria-label="X" title="X">𝕏</button>
+      <button className="share-icon-button share-line" type="button" onClick={() => openShare(`https://social-plugins.line.me/lineit/share?url=${encodedUrl}`)} aria-label="LINE" title="LINE">LINE</button>
+      <button className="share-icon-button" type="button" onClick={() => void copyLink()} aria-label={english ? "Copy card link" : "คัดลอกลิงก์การ์ด"} title={english ? "Copy link" : "คัดลอกลิงก์"}><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/></svg></button>
     </div>
-    <div className="share-network-links" aria-label={english ? "Share link" : "แชร์ลิงก์"}>
-      <button type="button" onClick={() => openShare(`https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`)}>Facebook</button>
-      <button type="button" onClick={() => openShare(`https://twitter.com/intent/tweet?text=${encodedText}&url=${encodedUrl}`)}>X</button>
-      <button type="button" onClick={() => openShare(`https://social-plugins.line.me/lineit/share?url=${encodedUrl}`)}>LINE</button>
-    </div>
-    <p className="share-card-hint">{english ? "On Instagram, use Share to an app or save the image and add your card link with Instagram’s link sticker." : "ลงสตอรี่ Instagram ได้ด้วยปุ่มแชร์ของอุปกรณ์ หรือบันทึกภาพแล้วเพิ่มลิงก์การ์ดด้วยสติกเกอร์ลิงก์ของ Instagram"}</p>
+    <p className="share-card-hint">{english ? "Save the story image, then add your card link with Instagram’s link sticker." : "บันทึกภาพสตอรี่ แล้วเพิ่มลิงก์การ์ดด้วยสติกเกอร์ลิงก์ของ Instagram"}</p>
     {feedback && <p className="share-card-feedback" role="status">{feedback}</p>}
   </section>;
 }

@@ -14,13 +14,13 @@ export const metadata: Metadata = {
     siteName: "Song Khwam Suk 2027",
     title: "A New Year Card Is Waiting for You 💌",
     description: "Open a personal New Year greeting for 2027. Share the moment with someone special.",
-    images: [{ url: "/og-new-year-2027.png?v=3", width: 1200, height: 630, alt: "Colorful fireworks and Happy New Year 2027" }],
+    images: [{ url: "/og-new-year-2027.png?v=4", width: 1200, height: 630, alt: "Colorful fireworks and Happy New Year 2027" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "A New Year Card Is Waiting for You 💌",
     description: "Open a personal New Year greeting for 2027. Share the moment with someone special.",
-    images: ["/og-new-year-2027.png?v=3"],
+    images: ["/og-new-year-2027.png?v=4"],
   },
 };
 

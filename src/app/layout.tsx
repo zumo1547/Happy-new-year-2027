@@ -24,13 +24,13 @@ export const metadata: Metadata = {
     siteName: "ส่งความสุข 2027",
     title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
     description: "สร้างการ์ดปีใหม่ส่วนตัว เขียนคำอวยพร แนบรูป และตั้งเวลาเปิดส่งให้คนสำคัญ",
-    images: [{ url: "/og-new-year-2027.png?v=2", width: 1200, height: 630, alt: "ส่งความสุข 2027 — มีคำอวยพรและการ์ดปีใหม่แสนพิเศษรอส่งถึงคุณ" }],
+    images: [{ url: "/og-new-year-2027.png?v=4", width: 1200, height: 630, alt: "ส่งความสุข 2027 — Happy New Year 2027 with colorful fireworks" }],
   },
   twitter: {
     card: "summary_large_image",
     title: "ส่งความสุข 2027 | การ์ดปีใหม่ส่วนตัว",
     description: "สร้างการ์ดปีใหม่ส่วนตัว พร้อมคำอวยพร ความทรงจำ และเวลาที่เลือกเปิดได้เอง",
-    images: ["/og-new-year-2027.png?v=2"],
+    images: ["/og-new-year-2027.png?v=4"],
   },
 };
 
