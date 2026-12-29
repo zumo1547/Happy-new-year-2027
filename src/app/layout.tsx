@@ -6,6 +6,7 @@ import "@fontsource/maitree/thai-600.css";
 import "@fontsource/maitree/latin-400.css";
 import "@fontsource/maitree/latin-500.css";
 import "@fontsource/maitree/latin-600.css";
+import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -35,7 +36,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="th">
-      <body>{children}</body>
+      <body><LanguageProvider>{children}</LanguageProvider></body>
     </html>
   );
 }

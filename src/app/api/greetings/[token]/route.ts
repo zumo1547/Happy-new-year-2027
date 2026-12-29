@@ -4,7 +4,7 @@ import { hashToken, unseal } from "@/lib/seal";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-type Payload = { to: string; from: string; message: string; recipientType: string; photoMime: string | null };
+type Payload = { to: string; from: string; message: string; recipientType: string; language?: "th" | "en"; photoMime: string | null };
 
 export async function GET(_request: NextRequest, context: { params: Promise<{ token: string }> }) {
   const { token } = await context.params;
@@ -13,8 +13,9 @@ export async function GET(_request: NextRequest, context: { params: Promise<{ to
     const supabase = getSupabaseAdmin();
     const { data, error } = await supabase.from("greetings").select("open_at,reveal_style,encrypted_payload,image_path").eq("token_hash", hashToken(token)).maybeSingle();
     if (error || !data) return NextResponse.json({ error: "การ์ดนี้ไม่พร้อมใช้งาน" }, { status: 404, headers: { "Cache-Control": "no-store" } });
-    if (new Date(data.open_at).getTime() > Date.now()) return NextResponse.json({ state: "locked", openAt: data.open_at }, { headers: { "Cache-Control": "no-store" } });
     const payload = unseal<Payload>(data.encrypted_payload);
+    const language = payload.language === "en" ? "en" : "th";
+    if (new Date(data.open_at).getTime() > Date.now()) return NextResponse.json({ state: "locked", openAt: data.open_at, language }, { headers: { "Cache-Control": "no-store" } });
     const photoUrl = data.image_path ? `/api/greetings/${token}/photo` : null;
     return NextResponse.json({ state: "open", ...payload, photoUrl, style: data.reveal_style }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {

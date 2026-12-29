@@ -34,8 +34,15 @@ Import repository นี้ใน Vercel แล้วตั้ง Environment Va
 - `MESSAGE_ENCRYPTION_KEY`
 - `RATE_LIMIT_SECRET`
 - `NEXT_PUBLIC_SITE_URL` — URL ของ deployment หลัก เช่น `https://your-domain.example`
+- `ADMIN_DASHBOARD_PASSWORD` — รหัสเฉพาะสำหรับ `/admin`; ใช้รหัสสุ่มยาวที่ไม่ซ้ำกับบริการอื่น ห้าม commit ค่าจริง
 
 เมื่อเปิด Git integration ใน Vercel แล้ว push ไป branch ที่เลือกจะเริ่ม deployment อัตโนมัติ อย่าใส่ค่า secret ใน GitHub Actions, source code หรือไฟล์ `.env.example` ที่มีค่าจริง
+
+## ภาษาและแผงควบคุมแอดมิน
+
+ผู้ใช้เลือกภาษาไทยหรืออังกฤษได้จากปุ่มมุมขวาบน ภาษาที่เลือกจะจำไว้บนอุปกรณ์ และภาษาของการ์ดจะถูกเก็บไว้ภายใน payload ที่เข้ารหัส เพื่อให้ผู้รับเห็นหน้ารอเปิด ซอง พลุ และป้ายกำกับในการ์ดเป็นภาษาเดียวกัน
+
+ตั้ง `ADMIN_DASHBOARD_PASSWORD` ใน `.env.local` สำหรับเครื่องนักพัฒนา และใน Vercel Project Settings → Environment Variables สำหรับ deployment จากนั้นเปิด `/admin` แผงควบคุมแสดงจำนวนการ์ด สถานะเวลาเปิด จำนวนการ์ดที่แนบรูป รูปแบบเปิด และแนวโน้มรายวัน โดยไม่แสดงข้อความ ชื่อ หรือรูปส่วนตัว ไม่มีระบบบัญชีผู้ใช้ ดังนั้นจำนวนการ์ดไม่ใช่จำนวนคนที่ไม่ซ้ำกัน
 
 ## ข้อมูลส่วนตัวและข้อจำกัด
 
