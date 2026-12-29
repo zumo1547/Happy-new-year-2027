@@ -5,22 +5,22 @@ import { OpenGreeting } from "@/components/open-greeting";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌 | ส่งความสุข 2027",
-  description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
+  title: "A New Year Card Is Waiting for You 💌 | Song Khwam Suk 2027",
+  description: "Open a personal New Year greeting for 2027. Share the moment with someone special.",
   robots: { index: false, follow: false },
   openGraph: {
     type: "website",
-    locale: "th_TH",
-    siteName: "ส่งความสุข 2027",
-    title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌",
-    description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
-    images: [{ url: "/og-new-year-2027.png?v=2", width: 1200, height: 630, alt: "มีคำอวยพรและการ์ดปีใหม่แสนพิเศษรอส่งถึงคุณ" }],
+    locale: "en_US",
+    siteName: "Song Khwam Suk 2027",
+    title: "A New Year Card Is Waiting for You 💌",
+    description: "Open a personal New Year greeting for 2027. Share the moment with someone special.",
+    images: [{ url: "/og-new-year-2027.png?v=3", width: 1200, height: 630, alt: "Colorful fireworks and Happy New Year 2027" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "มีการ์ดปีใหม่แสนพิเศษส่งถึงคุณ 💌",
-    description: "เปิดซองรับคำอวยพรและความทรงจำปีใหม่ 2027 ที่คนสำคัญตั้งใจส่งถึงคุณ",
-    images: ["/og-new-year-2027.png?v=2"],
+    title: "A New Year Card Is Waiting for You 💌",
+    description: "Open a personal New Year greeting for 2027. Share the moment with someone special.",
+    images: ["/og-new-year-2027.png?v=3"],
   },
 };
 
