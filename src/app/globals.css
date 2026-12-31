@@ -216,6 +216,14 @@ html{scroll-behavior:smooth;scroll-padding-top:24px}.scroll-reveal{opacity:1;tra
 .audio-waveform-range input[type=range]::-webkit-slider-thumb{width:16px;height:38px;margin-top:25px;border:0;border-radius:999px;background:#fff;box-shadow:0 1px 5px #0008}
 .audio-waveform-range input[type=range]::-moz-range-thumb{width:12px;height:34px;border:0;border-radius:999px;background:#fff;box-shadow:0 1px 5px #0008}
 .audio-clip-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#8b8a84;font-size:.65rem}
+.audio-waveform-range{cursor:crosshair;touch-action:none}
+.audio-waveform-range:before,.audio-waveform-range:after{content:none}
+.audio-selection-window{position:absolute;z-index:2;top:5px;bottom:5px;min-width:14px;border:2px solid #fff9;border-radius:9px;background:#ffffff0c;box-shadow:0 0 0 1px #17141a80;cursor:grab;touch-action:none}
+.audio-selection-window:active{cursor:grabbing}
+.audio-range-handle{position:absolute;z-index:3;top:50%;width:20px;height:42px;padding:0;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:99px;background:#c49c5c;box-shadow:0 2px 8px #0009;cursor:ew-resize;touch-action:none}
+.audio-range-handle:focus-visible{outline:3px solid #f0d28e;outline-offset:3px}
+.audio-range-handle-start{background:#d1a557}
+.audio-range-handle-end{background:#d1a557}
 .city-card-scene .postcard .postcard-photo-wrap .puzzle-tap{position:absolute;z-index:5;left:12px;right:12px;bottom:12px;width:auto;min-height:42px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 14px;border:1px solid #f8e7c47a;border-radius:999px;background:#071426dc;color:#fff7e8;font-size:.72rem;box-shadow:0 5px 18px #0004;backdrop-filter:blur(9px);cursor:pointer;animation:scene-soft-in .3s ease both}
 .puzzle-tap strong{color:#f2d18c;font-size:.7rem;letter-spacing:.08em}
 .piece-cover{filter:brightness(.76) blur(1px);clip-path:inset(0 100% 100% 0)}
