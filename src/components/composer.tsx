@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Photo previews use local blob URLs. */
 
-import { ChangeEvent, FormEvent, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand-mark";
 import { exportAudioSegment } from "@/lib/audio-clip";
@@ -23,22 +23,21 @@ function AudioRangeSelector({ duration, start, end, levels, startLabel, endLabel
     const rect = track.current?.getBoundingClientRect();
     return rect ? Math.max(0, Math.min(duration, (clientX - rect.left) / rect.width * duration)) : 0;
   };
-  function pointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+  function beginDrag(clientX: number, target: EventTarget | null) {
     if (!duration || !track.current) return;
-    const pointerTime = positionAt(event.clientX);
-    const handle = (event.target as HTMLElement).closest<HTMLElement>("[data-audio-handle]")?.dataset.audioHandle;
+    const pointerTime = positionAt(clientX);
+    const handle = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-audio-handle]")?.dataset.audioHandle : undefined;
     const edge = handle === "start" || handle === "end" ? handle : handle === "window" ? "window" : Math.abs(pointerTime - start) <= Math.abs(pointerTime - end) ? "start" : "end";
-    drag.current = { edge, pointerX: event.clientX, start, end };
-    event.currentTarget.setPointerCapture(event.pointerId);
+    drag.current = { edge, pointerX: clientX, start, end };
     if (edge !== "window") {
       const next = edge === "start" ? Math.min(Math.max(0, end - 15), Math.max(0, end - 0.1), pointerTime) : Math.max(Math.min(duration, start + 15), Math.min(duration, start + 0.1), pointerTime);
       onChange(edge === "start" ? next : start, edge === "end" ? next : end);
     }
   }
-  function pointerMove(event: ReactPointerEvent<HTMLDivElement>) {
+  function moveDrag(clientX: number) {
     const active = drag.current;
     if (!active) return;
-    const pointerTime = positionAt(event.clientX);
+    const pointerTime = positionAt(clientX);
     if (active.edge === "window") {
       const delta = pointerTime - positionAt(active.pointerX);
       const nextStart = Math.max(0, Math.min(duration - (active.end - active.start), active.start + delta));
@@ -46,18 +45,36 @@ function AudioRangeSelector({ duration, start, end, levels, startLabel, endLabel
       return;
     }
     if (active.edge === "start") {
-      const next = Math.max(Math.max(0, end - 15), Math.min(end - 0.1, pointerTime));
-      onChange(next, end);
+      const next = Math.max(Math.max(0, active.end - 15), Math.min(active.end - 0.1, pointerTime));
+      onChange(next, active.end);
     } else {
-      const next = Math.min(Math.min(duration, start + 15), Math.max(start + 0.1, pointerTime));
-      onChange(start, next);
+      const next = Math.min(Math.min(duration, active.start + 15), Math.max(active.start + 0.1, pointerTime));
+      onChange(active.start, next);
     }
+  }
+  function pointerDown(event: ReactPointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "mouse") return;
+    beginDrag(event.clientX, event.target);
+    event.currentTarget.setPointerCapture(event.pointerId);
+  }
+  function mouseDown(event: ReactMouseEvent<HTMLDivElement>) {
+    if (event.button !== 0) return;
+    event.preventDefault();
+    beginDrag(event.clientX, event.target);
+    const move = (moveEvent: MouseEvent) => moveDrag(moveEvent.clientX);
+    const up = () => {
+      drag.current = null;
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up);
   }
   function keyboardMove(edge: "start" | "end", amount: number) {
     if (edge === "start") onChange(Math.max(Math.max(0, end - 15), Math.min(end - 0.1, start + amount)), end);
     else onChange(start, Math.min(Math.min(duration, start + 15), Math.max(start + 0.1, end + amount)));
   }
-  return <div ref={track} className="audio-range-selector audio-waveform-range" role="group" aria-label={startLabel} onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+  return <div ref={track} className="audio-range-selector audio-waveform-range" role="group" aria-label={startLabel} onPointerDown={pointerDown} onPointerMove={(event) => moveDrag(event.clientX)} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onMouseDown={mouseDown}>
     <div className="audio-waveform" aria-hidden="true">{levels.map((level, index) => <i key={index} style={{ height: `${level}%` }} />)}</div>
     <div className="audio-selection-window" data-audio-handle="window" style={{ left: `${startPercent}%`, width: `${Math.max(1, endPercent - startPercent)}%` }} aria-hidden="true" />
     <button type="button" className="audio-range-handle audio-range-handle-start" data-audio-handle="start" style={{ left: `${startPercent}%` }} role="slider" aria-label={startLabel} aria-valuemin={Math.max(0, end - 15)} aria-valuemax={Math.max(0, end - 0.1)} aria-valuenow={start} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); keyboardMove("start", -0.1); } if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); keyboardMove("start", 0.1); } }} />
