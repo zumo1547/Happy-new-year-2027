@@ -32,6 +32,7 @@ export function Composer() {
   const audioPreviewUrlRef = useRef<string | null>(null);
   const audioElement = useRef<HTMLAudioElement | null>(null);
   const [audioDuration, setAudioDuration] = useState(0);
+  const [waveformLevels, setWaveformLevels] = useState<number[]>([]);
   const [clipStart, setClipStart] = useState(0);
   const [clipLength, setClipLength] = useState(15);
   const [previewPlaying, setPreviewPlaying] = useState(false);
@@ -86,6 +87,7 @@ export function Composer() {
     setAudioFile(file);
     setAudioPreviewUrl(url);
     setAudioDuration(0);
+    setWaveformLevels([]);
     setClipStart(0);
     setClipLength(15);
     setPreviewPlaying(false);
@@ -99,16 +101,41 @@ export function Composer() {
     setAudioFile(null);
     setAudioPreviewUrl(null);
     setAudioDuration(0);
+    setWaveformLevels([]);
     setClipStart(0);
     setClipLength(15);
     setPreviewPlaying(false);
   }
 
-  function handleAudioLoaded() {
+  async function handleAudioLoaded() {
     const duration = audioElement.current?.duration ?? 0;
     if (!Number.isFinite(duration) || duration <= 0) { setError(t.audioDecodeError); return; }
     setAudioDuration(duration);
     setClipLength(Math.min(15, duration));
+    try {
+      const context = new AudioContext();
+      const decoded = await context.decodeAudioData(await audioFile!.arrayBuffer());
+      const channel = decoded.getChannelData(0);
+      const count = 64;
+      const chunk = Math.max(1, Math.floor(channel.length / count));
+      const levels = Array.from({ length: count }, (_, index) => {
+        const start = index * chunk;
+        const end = Math.min(channel.length, start + chunk);
+        let peak = 0;
+        for (let sample = start; sample < end; sample += 1) peak = Math.max(peak, Math.abs(channel[sample]));
+        return Math.max(10, Math.round(peak * 100));
+      });
+      setWaveformLevels(levels);
+      await context.close();
+    } catch {
+      setWaveformLevels(Array.from({ length: 64 }, (_, index) => 18 + Math.round(Math.abs(Math.sin(index * 1.71) * Math.cos(index * 0.37)) * 58)));
+    }
+  }
+
+  function chooseClipLength(seconds: number) {
+    const length = Math.min(seconds, audioDuration);
+    setClipLength(length);
+    setClipStart((current) => Math.min(current, Math.max(0, audioDuration - length)));
   }
 
   function previewClip() {
@@ -212,10 +239,11 @@ export function Composer() {
       {!audioFile ? <label className="audio-file-picker"><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" disabled={formLocked} onChange={chooseTrack} /><span aria-hidden="true">＋</span>{t.audioChoose}</label> : <>
         <audio ref={audioElement} className="audio-preview-element" src={audioPreviewUrl ?? undefined} preload="metadata" onLoadedMetadata={handleAudioLoaded} onPlay={() => setPreviewPlaying(true)} onPause={() => setPreviewPlaying(false)} onTimeUpdate={(event) => { const audio = event.currentTarget; if (audio.currentTime >= clipStart + clipLength) { audio.pause(); audio.currentTime = clipStart; } }} />
         <div className="audio-file-summary"><span className="audio-file-name">{audioFile.name}</span><button type="button" disabled={formLocked} onClick={removeTrack}>{t.audioRemove}</button></div>
-        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipEnd)}</span><strong>{formatSeconds(clipEnd - clipStart)} / 00:15</strong></div><div className="audio-range-selector" style={{ "--selection-start": `${clipStart / audioDuration * 100}%`, "--selection-end": `${clipEnd / audioDuration * 100}%` } as CSSProperties}>
+        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipEnd)}</span><strong>{formatSeconds(clipEnd - clipStart)} / {formatSeconds(Math.min(15, audioDuration))}</strong></div><div className="audio-duration-presets" aria-label={t.audioLength}>{[5, 10, 15].map((seconds) => <button key={seconds} type="button" disabled={formLocked || audioDuration < seconds} className={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05 ? "selected" : ""} aria-pressed={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05} onClick={() => chooseClipLength(seconds)}>{seconds} {t.secondsShort}</button>)}</div><div className="audio-range-selector audio-waveform-range" style={{ "--selection-start": `${clipStart / audioDuration * 100}%`, "--selection-end": `${clipEnd / audioDuration * 100}%` } as CSSProperties}>
+          <div className="audio-waveform" aria-hidden="true">{(waveformLevels.length ? waveformLevels : Array(64).fill(22)).map((level, index) => <i key={index} style={{ height: `${level}%` }} />)}</div>
           <input type="range" aria-label={t.audioStart} min={clipStartMin} max={clipStartMax} step="0.1" value={Math.max(clipStartMin, Math.min(clipStart, clipStartMax))} disabled={formLocked} onChange={(event) => { const nextStart = Number(event.target.value); setClipStart(nextStart); setClipLength(clipEnd - nextStart); }} />
           <input type="range" aria-label={t.audioEnd} min={clipEndMin} max={clipEndMax} step="0.1" value={clipEnd} disabled={formLocked} onChange={(event) => setClipLength(Math.max(0.1, Number(event.target.value) - clipStart))} />
-        </div><button className="audio-preview-button" type="button" disabled={formLocked} onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div>}
+        </div><div className="audio-clip-footer"><span>{t.audioRangeHelp}</span><button className="audio-preview-button" type="button" disabled={formLocked} onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div></div>}
       </>}
     </section>
     <label>{t.openTime}<span className="field-hint">{t.openTimeHint}</span><input required type="datetime-local" disabled={formLocked} value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>
