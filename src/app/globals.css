@@ -261,6 +261,17 @@ body:has(.open-shell .scene-postcard){min-height:100%;overflow-y:auto;overscroll
 .open-sky-unlocked:has(.scene-postcard) .scene-postcard{background:#071426}
 .open-sky-unlocked:has(.scene-postcard) .city-night,.open-sky-unlocked:has(.scene-postcard) .city-night *{pointer-events:none}
 .city-card-scene .postcard .share-card-actions{background:transparent!important;border:0!important;border-top:1px solid #d9d1c0!important;border-radius:0!important;box-shadow:none!important}
+/* Android tablets can resize the browser viewport while scrolling. Keep the city
+   scene fixed to the visible screen and reduce competing transforms on touch GPUs. */
+@media(hover:none) and (pointer:coarse){
+  .open-sky-unlocked:has(.scene-postcard) .scene-postcard{animation:tablet-card-in .42s ease-out both;transform:none;filter:none}
+  .city-card-scene{isolation:auto}
+  .city-card-scene .city-night{position:fixed;z-index:0;inset:0;width:100vw;height:100svh;overflow:hidden}
+  .city-card-scene .postcard{position:relative;z-index:1}
+  .city-night:before,.city-silhouette,.city-moon,.city-moon-glow,.city-distant,.city-window-light{animation:none!important;filter:none!important}
+  .city-night:before{opacity:.7}
+}
+@keyframes tablet-card-in{from{opacity:0}to{opacity:1}}
 .topbar-actions{display:flex;align-items:center;gap:clamp(12px,2vw,28px)}
 .language-switch{display:inline-flex;align-items:center;gap:6px;padding:5px 8px;border:1px solid #ffffff35;border-radius:999px;color:#b8c3d0;font-size:.7rem;line-height:1}
 .language-switch button{padding:3px 5px;border:0;background:transparent;color:inherit;cursor:pointer;font-size:inherit;font-weight:600;opacity:.68}

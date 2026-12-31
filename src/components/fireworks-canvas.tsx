@@ -21,18 +21,23 @@ export function FireworksCanvas() {
     let nextLaunch = 280;
     let lastTime = 0;
     let colorIndex = 0;
+    let pixelRatio = 0;
     const rockets: Rocket[] = [];
     const sparks: Spark[] = [];
     const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const resize = () => {
       const bounds = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 1.5);
-      width = Math.max(1, bounds.width);
-      height = Math.max(1, bounds.height);
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const nextWidth = Math.max(1, bounds.width);
+      const nextHeight = Math.max(1, bounds.height);
+      const nextRatio = Math.min(window.devicePixelRatio || 1, window.matchMedia("(pointer: coarse)").matches ? 1 : 1.5);
+      if (Math.abs(width - nextWidth) < 1 && Math.abs(height - nextHeight) < 1 && pixelRatio === nextRatio) return;
+      width = nextWidth;
+      height = nextHeight;
+      pixelRatio = nextRatio;
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
     };
 
     const launch = () => {
@@ -136,6 +141,8 @@ export function FireworksCanvas() {
 
     resize();
     window.addEventListener("resize", resize);
+    const resizeObserver = new ResizeObserver(resize);
+    resizeObserver.observe(canvas);
     launch();
     if (reduceMotion) {
       for (const rocket of rockets.splice(0)) burst({ ...rocket, y: height * 0.48 });
@@ -145,6 +152,7 @@ export function FireworksCanvas() {
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      resizeObserver.disconnect();
     };
   }, []);
 
