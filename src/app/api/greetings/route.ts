@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
     const form = await request.formData();
     const to = clean(form.get("to"), 80);
     const from = clean(form.get("from"), 80);
-    const message = clean(form.get("message"), 1600);
+    const message = clean(form.get("message"), 8000);
     const recipientType = clean(form.get("recipientType"), 20);
     const openAt = clean(form.get("openAt"), 40);
     const style = clean(form.get("style"), 20);

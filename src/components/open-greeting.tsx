@@ -9,11 +9,43 @@ import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
 import { ShareCardActions } from "@/components/share-card-actions";
 
-type Greeting = { state: "locked"; openAt: string; language?: "th" | "en" } | { state: "open"; to: string; from: string; message: string; recipientType: string; photoUrl: string | null; photoUrls?: string[]; audioUrl?: string | null; style: string; language?: "th" | "en" };
+type Greeting = { state: "locked"; openAt: string; language?: "th" | "en" } | { state: "open"; to: string; from: string; message: string; recipientType: string; photoUrl: string | null; photoUrls?: string[]; audioUrl?: string | null; audioDuration?: number | null; style: string; language?: "th" | "en" };
 const countdown = (time: number) => {
   const seconds = Math.max(0, Math.floor((time - Date.now()) / 1000));
   return { days: Math.floor(seconds / 86400), hours: Math.floor((seconds % 86400) / 3600), minutes: Math.floor((seconds % 3600) / 60), seconds: seconds % 60 };
 };
+
+function AutoScrollMessage({ message, pauseLabel, resumeLabel }: { message: string; pauseLabel: string; resumeLabel: string }) {
+  const scrollElement = useRef<HTMLDivElement | null>(null);
+  const longMessage = message.length > 500;
+  const [paused, setPaused] = useState(false);
+
+  useEffect(() => {
+    const element = scrollElement.current;
+    if (!element || !longMessage || paused) return;
+    let frame = 0;
+    let previous = 0;
+    const start = window.setTimeout(() => {
+      const tick = (time: number) => {
+        if (!scrollElement.current) return;
+        if (previous) scrollElement.current.scrollTop += (time - previous) * 0.014;
+        previous = time;
+        if (scrollElement.current.scrollTop + scrollElement.current.clientHeight >= scrollElement.current.scrollHeight - 1) {
+          setPaused(true);
+          return;
+        }
+        frame = window.requestAnimationFrame(tick);
+      };
+      frame = window.requestAnimationFrame(tick);
+    }, 1100);
+    return () => { window.clearTimeout(start); if (frame) window.cancelAnimationFrame(frame); };
+  }, [longMessage, message, paused]);
+
+  return <div className={`postcard-message-wrap ${longMessage ? "message-scroll-enabled" : ""}`}>
+    <div ref={scrollElement} className="postcard-message" tabIndex={longMessage ? 0 : undefined} onPointerDown={longMessage ? () => setPaused(true) : undefined} onWheel={longMessage ? () => setPaused(true) : undefined} onTouchStart={longMessage ? () => setPaused(true) : undefined} onKeyDown={longMessage ? () => setPaused(true) : undefined}>{message}</div>
+    {longMessage && <button className="message-scroll-toggle" type="button" onClick={() => { if (paused && scrollElement.current && scrollElement.current.scrollTop + scrollElement.current.clientHeight >= scrollElement.current.scrollHeight - 1) scrollElement.current.scrollTop = 0; setPaused((value) => !value); }}>{paused ? resumeLabel : pauseLabel}</button>}
+  </div>;
+}
 
 function CitySkyline() {
   return <svg className="city-silhouette" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMax slice" focusable="false">
@@ -41,10 +73,12 @@ export function OpenGreeting({ token }: { token: string }) {
   const [phase, setPhase] = useState<"envelope" | "opening" | "fireworks" | "title" | "fadeout" | "postcard">("envelope");
   const [pieces, setPieces] = useState(0);
   const [photoIndex, setPhotoIndex] = useState(0);
+  const [showRevealNotice, setShowRevealNotice] = useState(false);
   const [songPlaying, setSongPlaying] = useState(false);
   const songElement = useRef<HTMLAudioElement | null>(null);
   const [error, setError] = useState("");
   const photoUrls = data?.state === "open" ? (data.photoUrls?.length ? data.photoUrls : data.photoUrl ? [data.photoUrl] : []) : [];
+  const puzzleLocked = data?.state === "open" && data.style === "puzzle" && photoUrls.length > 0 && pieces < 6;
 
   useEffect(() => {
     let active = true;
@@ -90,10 +124,12 @@ export function OpenGreeting({ token }: { token: string }) {
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== "postcard" || photoUrls.length < 2 || (data?.state === "open" && data.style === "puzzle" && pieces < 6)) return;
-    const timer = window.setInterval(() => setPhotoIndex((index) => (index + 1) % photoUrls.length), 4600);
+    const hasMusic = data?.state === "open" && Boolean(data.audioUrl);
+    if (phase !== "postcard" || photoUrls.length < 2 || puzzleLocked || (hasMusic && !songPlaying)) return;
+    const slideDelay = hasMusic && data?.state === "open" && data.audioDuration ? Math.max(1200, data.audioDuration * 1000 / photoUrls.length) : 4600;
+    const timer = window.setInterval(() => setPhotoIndex((index) => (index + 1) % photoUrls.length), slideDelay);
     return () => window.clearInterval(timer);
-  }, [data, phase, photoUrls.length, pieces]);
+  }, [data, phase, photoUrls.length, puzzleLocked, songPlaying]);
 
   function toggleSong() {
     const audio = songElement.current;
@@ -102,22 +138,39 @@ export function OpenGreeting({ token }: { token: string }) {
     else audio.pause();
   }
 
+  function revealPuzzlePiece() {
+    const next = Math.min(6, pieces + 1);
+    setPieces(next);
+    if (next === 6) {
+      setPhotoIndex(0);
+      setShowRevealNotice(true);
+      window.setTimeout(() => setShowRevealNotice(false), 3200);
+      if (data?.state === "open" && data.audioUrl) void songElement.current?.play().catch(() => setSongPlaying(false));
+    }
+  }
+
+  function openPostcard() {
+    if (data?.state === "open" && data.style !== "puzzle" && data.audioUrl) void songElement.current?.play().catch(() => setSongPlaying(false));
+    setPhase("fadeout");
+  }
+
   if (error) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-error"><span>✧</span><h1>{t.notFound}</h1><p>{error}</p><Link href="/">{t.backHome}</Link></div></main>;
   if (!data) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-loading"><BrandMark className="loading-star" /><p>{t.loading}</p></div></main>;
   if (data.state === "locked") return <main className="open-shell"><div className="open-sky"><div className="open-language-switch"><LanguageSwitcher /></div><span className="sky-star star-a">✦</span><span className="sky-star star-b">✧</span><span className="sky-star star-c">✷</span><div className="count-card"><p className="overline">{t.waitingOverline}</p><BrandMark className="count-flower" /><h1>{t.waitingTitleA}<br />{t.waitingTitleB}</h1><p>{t.waitingBody}</p><div className="countdown">{[[timeLeft.days, language === "th" ? "วัน" : "days"], [timeLeft.hours, language === "th" ? "ชั่วโมง" : "hours"], [timeLeft.minutes, language === "th" ? "นาที" : "mins"], [timeLeft.seconds, language === "th" ? "วินาที" : "secs"]].map(([n, label]) => <div key={String(label)}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div><p className="count-date">{new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", { dateStyle: "long", timeStyle: "short" }).format(new Date(data.openAt))}</p><span className="sealed-label"><i></i> {t.sealed}</span></div><footer><BrandMark className="footer-brand-mark" /> {t.brand} 2027</footer></div></main>;
 
-  return <main className={`open-shell reveal-${data.style}`}><div className="open-sky open-sky-unlocked"><div className="open-language-switch"><LanguageSwitcher /></div><div className="sky-star star-a">✦</div><div className="sky-star star-b">✧</div><div className="sky-star star-c">✷</div><div className={`reveal-content scene-content scene-${phase}`}>
-    {phase === "envelope" || phase === "opening" ? <section className={`envelope-scene ${phase === "opening" ? "envelope-opening" : ""}`} aria-labelledby="envelope-title"><div className="envelope-halo" aria-hidden="true"></div><div className="envelope" aria-hidden="true"><div className="envelope-flap"></div><div className="envelope-paper"><span>{language === "th" ? "ถึงคุณ" : "For you"}</span><b>♡</b></div><div className="envelope-front"></div><div className="envelope-seal"><BrandMark className="envelope-mark" /></div></div><p className="overline">{t.envelopeOverline}</p><h1 id="envelope-title">{t.envelopeTitleA}<br />{t.envelopeTitleB}</h1><p className="envelope-note">{t.envelopeBody}</p><button className="button button-gold envelope-open" onClick={() => setPhase("opening")}><span aria-hidden="true">✉</span> {t.openEnvelope} <span aria-hidden="true">✦</span></button></section> : ["fireworks", "title", "fadeout"].includes(phase) ? <section className={`fireworks-scene ${phase === "fadeout" ? "fireworks-leaving" : ""}`} aria-label={language === "th" ? "พลุฉลองปีใหม่กำลังพุ่งขึ้นและแตกกระจาย" : "New Year fireworks launch and burst"}><FireworksCanvas /><div className="fireworks-vignette"></div>{phase !== "fireworks" && <div className="fireworks-copy"><p className="overline">{t.fireworksOverline}</p><h1>HAPPY NEW YEAR</h1><strong>2027</strong><span>{t.fireworksSubtitle}</span></div>}{phase === "fireworks" && <button className="fireworks-skip" onClick={() => setPhase("title")}>{t.skipFireworks} <span aria-hidden="true">↗</span></button>}{phase === "title" && <button className="fireworks-skip" onClick={() => setPhase("fadeout")}>{t.openPostcard} <span aria-hidden="true">↗</span></button>}</section> : <div className="city-card-scene"><div className="city-night" aria-hidden="true"><CitySkyline /><FireworksCanvas /></div><article className={`postcard ${data.style === "puzzle" && pieces < 6 ? "puzzle-active" : ""}`}>
+  return <main className={`open-shell reveal-${data.style}`}><div className="open-sky open-sky-unlocked"><div className="open-language-switch"><LanguageSwitcher /></div>{data.audioUrl && <audio ref={songElement} className="postcard-audio-element" src={data.audioUrl} preload="none" onPlay={() => setSongPlaying(true)} onPause={() => setSongPlaying(false)} onEnded={() => setSongPlaying(false)} />}<div className="sky-star star-a">✦</div><div className="sky-star star-b">✧</div><div className="sky-star star-c">✷</div><div className={`reveal-content scene-content scene-${phase}`}>
+    {phase === "envelope" || phase === "opening" ? <section className={`envelope-scene ${phase === "opening" ? "envelope-opening" : ""}`} aria-labelledby="envelope-title"><div className="envelope-halo" aria-hidden="true"></div><div className="envelope" aria-hidden="true"><div className="envelope-flap"></div><div className="envelope-paper"><span>{language === "th" ? "ถึงคุณ" : "For you"}</span><b>♡</b></div><div className="envelope-front"></div><div className="envelope-seal"><BrandMark className="envelope-mark" /></div></div><p className="overline">{t.envelopeOverline}</p><h1 id="envelope-title">{t.envelopeTitleA}<br />{t.envelopeTitleB}</h1><p className="envelope-note">{t.envelopeBody}</p><button className="button button-gold envelope-open" onClick={() => setPhase("opening")}><span aria-hidden="true">✉</span> {t.openEnvelope} <span aria-hidden="true">✦</span></button></section> : ["fireworks", "title", "fadeout"].includes(phase) ? <section className={`fireworks-scene ${phase === "fadeout" ? "fireworks-leaving" : ""}`} aria-label={language === "th" ? "พลุฉลองปีใหม่กำลังพุ่งขึ้นและแตกกระจาย" : "New Year fireworks launch and burst"}><FireworksCanvas /><div className="fireworks-vignette"></div>{phase !== "fireworks" && <div className="fireworks-copy"><p className="overline">{t.fireworksOverline}</p><h1>HAPPY NEW YEAR</h1><strong>2027</strong><span>{t.fireworksSubtitle}</span></div>}{phase === "fireworks" && <button className="fireworks-skip" onClick={() => setPhase("title")}>{t.skipFireworks} <span aria-hidden="true">↗</span></button>}{phase === "title" && <button className="fireworks-skip" onClick={openPostcard}>{t.openPostcard} <span aria-hidden="true">↗</span></button>}</section> : <div className="city-card-scene"><div className="city-night" aria-hidden="true"><CitySkyline /><FireworksCanvas /></div><article className={`postcard ${puzzleLocked ? "puzzle-active" : ""}`}>
       <div className="postcard-gallery">
-        <div className="postcard-photo-wrap">{photoUrls.length > 0 ? photoUrls.map((url, index) => <img key={url} className={`postcard-photo postcard-slide ${index === photoIndex ? "is-active" : ""} ${data.style === "puzzle" && pieces < 6 ? `piece-cover piece-count-${pieces}` : ""}`} src={url} alt={index === photoIndex ? `${t.photoMemory} ${index + 1} ${t.to} ${data.to}` : ""} aria-hidden={index !== photoIndex} />) : <div className="photo-placeholder"><BrandMark className="photo-placeholder-mark" /><span>{t.photoMemory}</span></div>}<span className="photo-stamp"><BrandMark className="photo-stamp-mark" /> 2027</span>
-          {photoUrls.length > 1 && <><button className="gallery-arrow gallery-previous" type="button" onClick={() => setPhotoIndex((index) => (index - 1 + photoUrls.length) % photoUrls.length)} aria-label={t.previousPhoto}>‹</button><button className="gallery-arrow gallery-next" type="button" onClick={() => setPhotoIndex((index) => (index + 1) % photoUrls.length)} aria-label={t.nextPhoto}>›</button><span className="gallery-count">{photoIndex + 1} / {photoUrls.length}</span></>}
+      <div className="postcard-photo-wrap">{photoUrls.length > 0 ? photoUrls.map((url, index) => <img key={url} className={`postcard-photo postcard-slide ${index === photoIndex ? "is-active" : ""} ${puzzleLocked ? `piece-cover piece-count-${pieces}` : ""}`} src={url} alt={index === photoIndex ? `${t.photoMemory} ${index + 1} ${t.to} ${data.to}` : ""} aria-hidden={index !== photoIndex} />) : <div className="photo-placeholder"><BrandMark className="photo-placeholder-mark" /><span>{t.photoMemory}</span></div>}<span className="photo-stamp"><BrandMark className="photo-stamp-mark" /> 2027</span>
+          {puzzleLocked && <button className="puzzle-tap" type="button" onClick={revealPuzzlePiece}><span>{t.puzzleTap}</span><strong>{pieces} / 6</strong></button>}
+          {!puzzleLocked && photoUrls.length > 1 && <><button className="gallery-arrow gallery-previous" type="button" onClick={() => setPhotoIndex((index) => (index - 1 + photoUrls.length) % photoUrls.length)} aria-label={t.previousPhoto}>‹</button><button className="gallery-arrow gallery-next" type="button" onClick={() => setPhotoIndex((index) => (index + 1) % photoUrls.length)} aria-label={t.nextPhoto}>›</button><span className="gallery-count">{photoIndex + 1} / {photoUrls.length}</span></>}
+          {showRevealNotice && <div className="reveal-complete-toast" role="status">{t.photoRevealDone}</div>}
         </div>
-        {photoUrls.length > 1 && <div className="gallery-dots" aria-label={`${photoIndex + 1} / ${photoUrls.length}`}>{photoUrls.map((url, index) => <button key={url} type="button" className={index === photoIndex ? "active" : ""} onClick={() => setPhotoIndex(index)} aria-label={`${t.photoMemory} ${index + 1}`} aria-current={index === photoIndex ? "true" : undefined}></button>)}</div>}
+        {photoUrls.length > 1 && !puzzleLocked && <div className="gallery-dots" aria-label={`${photoIndex + 1} / ${photoUrls.length}`}>{photoUrls.map((url, index) => <button key={url} type="button" className={index === photoIndex ? "active" : ""} onClick={() => setPhotoIndex(index)} aria-label={`${t.photoMemory} ${index + 1}`} aria-current={index === photoIndex ? "true" : undefined}></button>)}</div>}
       </div>
-      {data.style === "puzzle" && pieces < 6 && <button className="puzzle-tap" onClick={() => setPieces((count) => Math.min(6, count + 1))}>{t.puzzleTap} <span>{pieces} / 6</span></button>}
-      {data.audioUrl && <div className={`postcard-song ${songPlaying ? "song-playing" : ""}`}><audio ref={songElement} className="postcard-audio-element" src={data.audioUrl} preload="none" onPlay={() => setSongPlaying(true)} onPause={() => setSongPlaying(false)} onEnded={() => setSongPlaying(false)} /><button type="button" className="postcard-song-button" onClick={toggleSong} aria-label={songPlaying ? t.pauseSong : t.playSong}><span className="vinyl-disc" aria-hidden="true"><i></i></span><span>{songPlaying ? t.pauseSong : t.playSong}</span><span className="song-play-mark" aria-hidden="true">{songPlaying ? "Ⅱ" : "▶"}</span></button></div>}
-      <div className="postcard-copy"><p className="postcard-to">{t.to} {data.to} <span>♡</span></p><div className="postcard-message">{data.message}</div><p className="postcard-from">{t.from} <strong>{data.from}</strong></p><div className="postcard-footer"><span>HAPPY NEW YEAR</span><strong>2027</strong><span>{t.cardYear}</span></div></div>
-      {(data.style !== "puzzle" || pieces >= 6) && <ShareCardActions />}
+      {data.audioUrl && <div className={`postcard-song ${songPlaying ? "song-playing" : ""}`}><button type="button" className="postcard-song-button" onClick={toggleSong} aria-label={songPlaying ? t.pauseSong : t.playSong}><span className="vinyl-disc" aria-hidden="true"><i></i></span><span>{songPlaying ? t.pauseSong : t.playSong}</span><span className="song-play-mark" aria-hidden="true">{songPlaying ? "Ⅱ" : "▶"}</span></button></div>}
+      <div className="postcard-copy"><p className="postcard-to">{t.to} {data.to} <span>♡</span></p><AutoScrollMessage message={data.message} pauseLabel={t.pauseMessageScroll} resumeLabel={t.resumeMessageScroll} /><p className="postcard-from">{t.from} <strong>{data.from}</strong></p><div className="postcard-footer"><span>HAPPY NEW YEAR</span><strong>2027</strong><span>{t.cardYear}</span></div></div>
+      {!puzzleLocked && <ShareCardActions />}
     </article></div>}
   </div><footer><BrandMark className="footer-brand-mark" /> {t.brand} 2027</footer></div></main>;
 }

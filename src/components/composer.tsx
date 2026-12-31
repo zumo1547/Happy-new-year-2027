@@ -2,7 +2,7 @@
 
 /* eslint-disable @next/next/no-img-element -- Photo previews use local blob URLs. */
 
-import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState, type CSSProperties } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand-mark";
 import { exportAudioSegment } from "@/lib/audio-clip";
@@ -192,14 +192,17 @@ export function Composer() {
     catch { setError(t.copyFailed); }
   }
 
-  const clipStartMax = Math.max(0, audioDuration - clipLength);
-  const clipLengthMax = Math.max(0.1, Math.min(15, audioDuration - clipStart));
+  const clipEnd = Math.min(audioDuration, clipStart + clipLength);
+  const clipStartMin = Math.max(0, clipEnd - 15);
+  const clipStartMax = Math.max(clipStartMin, clipEnd - 0.1);
+  const clipEndMin = Math.min(audioDuration, clipStart + 0.1);
+  const clipEndMax = Math.min(audioDuration, clipStart + 15);
   const formLocked = busy || Boolean(pendingMedia);
 
   return <div className="form-layout"><form className="message-form" onSubmit={submit}>
     <fieldset className="recipient-options" disabled={formLocked}><legend>{t.recipientLegend}</legend><div>{recipients.map((recipient) => <button key={recipient.id} type="button" className={recipientType === recipient.id ? "selected" : ""} onClick={() => setRecipientType(recipient.id)}>{recipient.label}</button>)}</div></fieldset>
     <div className="form-row"><label>{t.toLabel}<span className="field-hint">{t.toHint}</span><input required maxLength={80} disabled={formLocked} value={to} onChange={(e) => setTo(e.target.value)} placeholder={t.toPlaceholder} /></label><label>{t.fromLabel}<span className="field-hint">{t.fromHint}</span><input required maxLength={80} disabled={formLocked} value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t.fromPlaceholder} /></label></div>
-    <label>{t.messageLabel}<span className="field-hint">{t.messageHint}</span><textarea required minLength={2} maxLength={1600} rows={5} disabled={formLocked} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t.messagePlaceholder} /></label>
+    <label>{t.messageLabel}<span className="field-hint">{t.messageHint}</span><textarea required minLength={2} maxLength={8000} rows={6} disabled={formLocked} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t.messagePlaceholder} /></label>
     <div className="media-editor">
       <div className="upload-row"><label className="upload-box"><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={formLocked || photos.length >= 6} onChange={choosePhotos} /><span className="upload-icon">＋</span><span><strong>{photos.length ? `${t.addPhoto} (${photos.length}/6)` : t.addPhoto}</strong><small>{t.photoHelp}</small></span></label></div>
       {photoPreviews.length > 0 && <div className="photo-preview-grid">{photoPreviews.map((url, index) => <div className="photo-preview-item" key={url}><img src={url} alt={`${t.photoAlt} ${index + 1}`} /><button type="button" disabled={formLocked} onClick={() => removePhoto(index)} aria-label={`${t.removePhoto} ${index + 1}`} title={t.removePhoto}>×</button><span>{index + 1}</span></div>)}</div>}
@@ -209,7 +212,10 @@ export function Composer() {
       {!audioFile ? <label className="audio-file-picker"><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" disabled={formLocked} onChange={chooseTrack} /><span aria-hidden="true">＋</span>{t.audioChoose}</label> : <>
         <audio ref={audioElement} className="audio-preview-element" src={audioPreviewUrl ?? undefined} preload="metadata" onLoadedMetadata={handleAudioLoaded} onPlay={() => setPreviewPlaying(true)} onPause={() => setPreviewPlaying(false)} onTimeUpdate={(event) => { const audio = event.currentTarget; if (audio.currentTime >= clipStart + clipLength) { audio.pause(); audio.currentTime = clipStart; } }} />
         <div className="audio-file-summary"><span className="audio-file-name">{audioFile.name}</span><button type="button" disabled={formLocked} onClick={removeTrack}>{t.audioRemove}</button></div>
-        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipStart + clipLength)}</span><strong>{formatSeconds(clipLength)} / 00:15</strong></div><label>{t.audioStart}<input type="range" min="0" max={clipStartMax} step="0.1" value={Math.min(clipStart, clipStartMax)} disabled={formLocked} onChange={(event) => setClipStart(Number(event.target.value))} /></label><label>{t.audioLength}<input type="range" min="0.1" max={clipLengthMax} step="0.1" value={Math.min(clipLength, clipLengthMax)} disabled={formLocked} onChange={(event) => { const nextLength = Number(event.target.value); setClipLength(nextLength); setClipStart((current) => Math.min(current, Math.max(0, audioDuration - nextLength))); }} /></label><button className="audio-preview-button" type="button" onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div>}
+        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipEnd)}</span><strong>{formatSeconds(clipEnd - clipStart)} / 00:15</strong></div><div className="audio-range-selector" style={{ "--selection-start": `${clipStart / audioDuration * 100}%`, "--selection-end": `${clipEnd / audioDuration * 100}%` } as CSSProperties}>
+          <input type="range" aria-label={t.audioStart} min={clipStartMin} max={clipStartMax} step="0.1" value={Math.max(clipStartMin, Math.min(clipStart, clipStartMax))} disabled={formLocked} onChange={(event) => { const nextStart = Number(event.target.value); setClipStart(nextStart); setClipLength(clipEnd - nextStart); }} />
+          <input type="range" aria-label={t.audioEnd} min={clipEndMin} max={clipEndMax} step="0.1" value={clipEnd} disabled={formLocked} onChange={(event) => setClipLength(Math.max(0.1, Number(event.target.value) - clipStart))} />
+        </div><button className="audio-preview-button" type="button" disabled={formLocked} onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div>}
       </>}
     </section>
     <label>{t.openTime}<span className="field-hint">{t.openTimeHint}</span><input required type="datetime-local" disabled={formLocked} value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>
