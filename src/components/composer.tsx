@@ -8,9 +8,38 @@ import { BrandMark } from "@/components/brand-mark";
 import { exportAudioSegment } from "@/lib/audio-clip";
 
 const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_SOURCE_IMAGE_BYTES = 7 * 1024 * 1024;
+const MAX_STORED_IMAGE_BYTES = 3 * 1024 * 1024;
 const MAX_TRACK_BYTES = 50 * 1024 * 1024;
 const formatSeconds = (value: number) => `${Math.floor(value / 60).toString().padStart(2, "0")}:${Math.floor(value % 60).toString().padStart(2, "0")}.${Math.floor((value % 1) * 10)}`;
+
+async function preparePhoto(file: File) {
+  if (file.size <= MAX_STORED_IMAGE_BYTES) return file;
+  const bitmap = await createImageBitmap(file);
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Could not prepare this image");
+    let scale = Math.min(1, 2600 / Math.max(bitmap.width, bitmap.height));
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.88, 0.78, 0.68, 0.58]) {
+        const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", quality));
+        if (blob && IMAGE_TYPES.has(blob.type) && blob.size <= MAX_STORED_IMAGE_BYTES) {
+          const extension = blob.type === "image/webp" ? "webp" : blob.type === "image/png" ? "png" : "jpg";
+          return new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.${extension}`, { type: blob.type, lastModified: file.lastModified });
+        }
+      }
+      scale *= 0.76;
+    }
+    throw new Error("This image could not be reduced enough to upload");
+  } finally {
+    bitmap.close();
+  }
+}
 
 type PendingGreeting = { token: string; shareUrl: string };
 
@@ -94,6 +123,7 @@ export function Composer() {
   const [style, setStyle] = useState("puzzle");
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
   const photoPreviewUrls = useRef<string[]>([]);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
@@ -122,17 +152,25 @@ export function Composer() {
     return () => window.clearTimeout(timer);
   }, [cooldownSeconds]);
 
-  function choosePhotos(event: ChangeEvent<HTMLInputElement>) {
+  async function choosePhotos(event: ChangeEvent<HTMLInputElement>) {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = "";
     if (photos.length + selected.length > 6) { setError(language === "en" ? "Choose up to 6 photos." : "เลือกได้ไม่เกิน 6 รูปนะ"); return; }
-    const invalid = selected.find((file) => !IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES);
+    const invalid = selected.find((file) => !IMAGE_TYPES.has(file.type) || file.size > MAX_SOURCE_IMAGE_BYTES);
     if (invalid) { setError(t.photoError); return; }
+    setPreparingPhotos(true);
     setError("");
-    const urls = selected.map((file) => URL.createObjectURL(file));
-    photoPreviewUrls.current = [...photoPreviewUrls.current, ...urls];
-    setPhotos((current) => [...current, ...selected]);
-    setPhotoPreviews((current) => [...current, ...urls]);
+    try {
+      const prepared = await Promise.all(selected.map(preparePhoto));
+      const urls = prepared.map((file) => URL.createObjectURL(file));
+      photoPreviewUrls.current = [...photoPreviewUrls.current, ...urls];
+      setPhotos((current) => [...current, ...prepared]);
+      setPhotoPreviews((current) => [...current, ...urls]);
+    } catch {
+      setError(t.photoError);
+    } finally {
+      setPreparingPhotos(false);
+    }
   }
 
   function removePhoto(index: number) {
@@ -288,7 +326,7 @@ export function Composer() {
   }
 
   const clipEnd = Math.min(audioDuration, clipStart + clipLength);
-  const formLocked = busy || Boolean(pendingMedia);
+  const formLocked = busy || preparingPhotos || Boolean(pendingMedia);
 
   return <div className="form-layout"><form className="message-form" onSubmit={submit}>
     <fieldset className="recipient-options" disabled={formLocked}><legend>{t.recipientLegend}</legend><div>{recipients.map((recipient) => <button key={recipient.id} type="button" className={recipientType === recipient.id ? "selected" : ""} onClick={() => setRecipientType(recipient.id)}>{recipient.label}</button>)}</div></fieldset>

@@ -7,7 +7,7 @@ Song Khwam Suk 2027 is a web experience for creating thoughtful, time-delayed Ne
 ## What the experience offers
 
 - **Personal greetings:** Write a message of up to 1,600 characters and add the recipient’s and sender’s names.
-- **A shared photo collection:** Add up to six JPG, PNG, or WebP photos, up to 3 MB each. The recipient can browse the photos in an animated postcard slideshow.
+- **A shared photo collection:** Add up to six JPG, PNG, or WebP photos, up to 7 MB each. Large originals are optimized in the browser before encrypted upload. The recipient can browse the photos in an animated postcard slideshow.
 - **A personal soundtrack:** Choose a track from your device and select a segment of up to 15 seconds. Only the selected clip is uploaded with the card; the original track stays on the sender’s device.
 - **A chosen reveal time:** Schedule when the card becomes available. Before then, the recipient sees a countdown while the message and photo remain hidden.
 - **Three reveal styles:** Let the recipient complete a memory puzzle, unfold a gentle wish reveal, or watch a New Year glow reveal the card.
