@@ -2,14 +2,14 @@
 
 /* eslint-disable @next/next/no-img-element -- Greeting photos use a token-gated, no-store response and should bypass image optimization. */
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { FireworksCanvas } from "@/components/fireworks-canvas";
 import { BrandMark } from "@/components/brand-mark";
 import { LanguageSwitcher, useLanguage } from "@/lib/i18n";
 import { ShareCardActions } from "@/components/share-card-actions";
 
-type Greeting = { state: "locked"; openAt: string; language?: "th" | "en" } | { state: "open"; to: string; from: string; message: string; recipientType: string; photoUrl: string | null; style: string; language?: "th" | "en" };
+type Greeting = { state: "locked"; openAt: string; language?: "th" | "en" } | { state: "open"; to: string; from: string; message: string; recipientType: string; photoUrl: string | null; photoUrls?: string[]; audioUrl?: string | null; style: string; language?: "th" | "en" };
 const countdown = (time: number) => {
   const seconds = Math.max(0, Math.floor((time - Date.now()) / 1000));
   return { days: Math.floor(seconds / 86400), hours: Math.floor((seconds % 86400) / 3600), minutes: Math.floor((seconds % 3600) / 60), seconds: seconds % 60 };
@@ -40,7 +40,11 @@ export function OpenGreeting({ token }: { token: string }) {
   const [timeLeft, setTimeLeft] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
   const [phase, setPhase] = useState<"envelope" | "opening" | "fireworks" | "title" | "fadeout" | "postcard">("envelope");
   const [pieces, setPieces] = useState(0);
+  const [photoIndex, setPhotoIndex] = useState(0);
+  const [songPlaying, setSongPlaying] = useState(false);
+  const songElement = useRef<HTMLAudioElement | null>(null);
   const [error, setError] = useState("");
+  const photoUrls = data?.state === "open" ? (data.photoUrls?.length ? data.photoUrls : data.photoUrl ? [data.photoUrl] : []) : [];
 
   useEffect(() => {
     let active = true;
@@ -85,14 +89,33 @@ export function OpenGreeting({ token }: { token: string }) {
     return () => window.clearTimeout(timer);
   }, [phase]);
 
+  useEffect(() => {
+    if (phase !== "postcard" || photoUrls.length < 2 || (data?.state === "open" && data.style === "puzzle" && pieces < 6)) return;
+    const timer = window.setInterval(() => setPhotoIndex((index) => (index + 1) % photoUrls.length), 4600);
+    return () => window.clearInterval(timer);
+  }, [data, phase, photoUrls.length, pieces]);
+
+  function toggleSong() {
+    const audio = songElement.current;
+    if (!audio) return;
+    if (audio.paused) void audio.play().catch(() => setSongPlaying(false));
+    else audio.pause();
+  }
+
   if (error) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-error"><span>✧</span><h1>{t.notFound}</h1><p>{error}</p><Link href="/">{t.backHome}</Link></div></main>;
   if (!data) return <main className="open-shell"><div className="open-language-switch"><LanguageSwitcher /></div><div className="open-loading"><BrandMark className="loading-star" /><p>{t.loading}</p></div></main>;
   if (data.state === "locked") return <main className="open-shell"><div className="open-sky"><div className="open-language-switch"><LanguageSwitcher /></div><span className="sky-star star-a">✦</span><span className="sky-star star-b">✧</span><span className="sky-star star-c">✷</span><div className="count-card"><p className="overline">{t.waitingOverline}</p><BrandMark className="count-flower" /><h1>{t.waitingTitleA}<br />{t.waitingTitleB}</h1><p>{t.waitingBody}</p><div className="countdown">{[[timeLeft.days, language === "th" ? "วัน" : "days"], [timeLeft.hours, language === "th" ? "ชั่วโมง" : "hours"], [timeLeft.minutes, language === "th" ? "นาที" : "mins"], [timeLeft.seconds, language === "th" ? "วินาที" : "secs"]].map(([n, label]) => <div key={String(label)}><strong>{String(n).padStart(2, "0")}</strong><span>{label}</span></div>)}</div><p className="count-date">{new Intl.DateTimeFormat(language === "th" ? "th-TH" : "en-US", { dateStyle: "long", timeStyle: "short" }).format(new Date(data.openAt))}</p><span className="sealed-label"><i></i> {t.sealed}</span></div><footer><BrandMark className="footer-brand-mark" /> {t.brand} 2027</footer></div></main>;
 
   return <main className={`open-shell reveal-${data.style}`}><div className="open-sky open-sky-unlocked"><div className="open-language-switch"><LanguageSwitcher /></div><div className="sky-star star-a">✦</div><div className="sky-star star-b">✧</div><div className="sky-star star-c">✷</div><div className={`reveal-content scene-content scene-${phase}`}>
     {phase === "envelope" || phase === "opening" ? <section className={`envelope-scene ${phase === "opening" ? "envelope-opening" : ""}`} aria-labelledby="envelope-title"><div className="envelope-halo" aria-hidden="true"></div><div className="envelope" aria-hidden="true"><div className="envelope-flap"></div><div className="envelope-paper"><span>{language === "th" ? "ถึงคุณ" : "For you"}</span><b>♡</b></div><div className="envelope-front"></div><div className="envelope-seal"><BrandMark className="envelope-mark" /></div></div><p className="overline">{t.envelopeOverline}</p><h1 id="envelope-title">{t.envelopeTitleA}<br />{t.envelopeTitleB}</h1><p className="envelope-note">{t.envelopeBody}</p><button className="button button-gold envelope-open" onClick={() => setPhase("opening")}><span aria-hidden="true">✉</span> {t.openEnvelope} <span aria-hidden="true">✦</span></button></section> : ["fireworks", "title", "fadeout"].includes(phase) ? <section className={`fireworks-scene ${phase === "fadeout" ? "fireworks-leaving" : ""}`} aria-label={language === "th" ? "พลุฉลองปีใหม่กำลังพุ่งขึ้นและแตกกระจาย" : "New Year fireworks launch and burst"}><FireworksCanvas /><div className="fireworks-vignette"></div>{phase !== "fireworks" && <div className="fireworks-copy"><p className="overline">{t.fireworksOverline}</p><h1>HAPPY NEW YEAR</h1><strong>2027</strong><span>{t.fireworksSubtitle}</span></div>}{phase === "fireworks" && <button className="fireworks-skip" onClick={() => setPhase("title")}>{t.skipFireworks} <span aria-hidden="true">↗</span></button>}{phase === "title" && <button className="fireworks-skip" onClick={() => setPhase("fadeout")}>{t.openPostcard} <span aria-hidden="true">↗</span></button>}</section> : <div className="city-card-scene"><div className="city-night" aria-hidden="true"><CitySkyline /><FireworksCanvas /></div><article className={`postcard ${data.style === "puzzle" && pieces < 6 ? "puzzle-active" : ""}`}>
-      <div className="postcard-photo-wrap">{data.photoUrl ? <img className={`postcard-photo ${data.style === "puzzle" && pieces < 6 ? `piece-cover piece-count-${pieces}` : ""}`} src={data.photoUrl} alt={`${t.photoMemory} ${t.to} ${data.to}`} /> : <div className="photo-placeholder"><BrandMark className="photo-placeholder-mark" /><span>{t.photoMemory}</span></div>}<span className="photo-stamp"><BrandMark className="photo-stamp-mark" /> 2027</span></div>
+      <div className="postcard-gallery">
+        <div className="postcard-photo-wrap">{photoUrls.length > 0 ? photoUrls.map((url, index) => <img key={url} className={`postcard-photo postcard-slide ${index === photoIndex ? "is-active" : ""} ${data.style === "puzzle" && pieces < 6 ? `piece-cover piece-count-${pieces}` : ""}`} src={url} alt={index === photoIndex ? `${t.photoMemory} ${index + 1} ${t.to} ${data.to}` : ""} aria-hidden={index !== photoIndex} />) : <div className="photo-placeholder"><BrandMark className="photo-placeholder-mark" /><span>{t.photoMemory}</span></div>}<span className="photo-stamp"><BrandMark className="photo-stamp-mark" /> 2027</span>
+          {photoUrls.length > 1 && <><button className="gallery-arrow gallery-previous" type="button" onClick={() => setPhotoIndex((index) => (index - 1 + photoUrls.length) % photoUrls.length)} aria-label={t.previousPhoto}>‹</button><button className="gallery-arrow gallery-next" type="button" onClick={() => setPhotoIndex((index) => (index + 1) % photoUrls.length)} aria-label={t.nextPhoto}>›</button><span className="gallery-count">{photoIndex + 1} / {photoUrls.length}</span></>}
+        </div>
+        {photoUrls.length > 1 && <div className="gallery-dots" aria-label={`${photoIndex + 1} / ${photoUrls.length}`}>{photoUrls.map((url, index) => <button key={url} type="button" className={index === photoIndex ? "active" : ""} onClick={() => setPhotoIndex(index)} aria-label={`${t.photoMemory} ${index + 1}`} aria-current={index === photoIndex ? "true" : undefined}></button>)}</div>}
+      </div>
       {data.style === "puzzle" && pieces < 6 && <button className="puzzle-tap" onClick={() => setPieces((count) => Math.min(6, count + 1))}>{t.puzzleTap} <span>{pieces} / 6</span></button>}
+      {data.audioUrl && <div className={`postcard-song ${songPlaying ? "song-playing" : ""}`}><audio ref={songElement} className="postcard-audio-element" src={data.audioUrl} preload="none" onPlay={() => setSongPlaying(true)} onPause={() => setSongPlaying(false)} onEnded={() => setSongPlaying(false)} /><button type="button" className="postcard-song-button" onClick={toggleSong} aria-label={songPlaying ? t.pauseSong : t.playSong}><span className="vinyl-disc" aria-hidden="true"><i></i></span><span>{songPlaying ? t.pauseSong : t.playSong}</span><span className="song-play-mark" aria-hidden="true">{songPlaying ? "Ⅱ" : "▶"}</span></button></div>}
       <div className="postcard-copy"><p className="postcard-to">{t.to} {data.to} <span>♡</span></p><div className="postcard-message">{data.message}</div><p className="postcard-from">{t.from} <strong>{data.from}</strong></p><div className="postcard-footer"><span>HAPPY NEW YEAR</span><strong>2027</strong><span>{t.cardYear}</span></div></div>
       {(data.style !== "puzzle" || pieces >= 6) && <ShareCardActions />}
     </article></div>}

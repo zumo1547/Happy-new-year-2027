@@ -7,10 +7,11 @@ Song Khwam Suk 2027 is a web experience for creating thoughtful, time-delayed Ne
 ## What the experience offers
 
 - **Personal greetings:** Write a message of up to 1,600 characters and add the recipient’s and sender’s names.
-- **A shared memory:** Add one JPG, PNG, or WebP photo, up to 3 MB, to make the card personal.
+- **A shared photo collection:** Add up to six JPG, PNG, or WebP photos, up to 3 MB each. The recipient can browse the photos in an animated postcard slideshow.
+- **A personal soundtrack:** Choose a track from your device and select a segment of up to 15 seconds. Only the selected clip is uploaded with the card; the original track stays on the sender’s device.
 - **A chosen reveal time:** Schedule when the card becomes available. Before then, the recipient sees a countdown while the message and photo remain hidden.
 - **Three reveal styles:** Let the recipient complete a memory puzzle, unfold a gentle wish reveal, or watch a New Year glow reveal the card.
-- **A celebratory opening:** When the card is ready, the recipient opens an envelope, watches an animated fireworks sequence, and continues to the postcard.
+- **A celebratory opening:** When the card is ready, the recipient opens an envelope, watches an animated fireworks sequence, and continues to a postcard with a rotating record player control for its soundtrack.
 - **Thai and English:** Choose either language for the site. The card’s recipient experience follows the language selected when it was created.
 - **A link to share:** Create a private card link and send it directly to the recipient.
 - **Responsive design:** Create and open cards on phones, tablets, and desktop screens.
@@ -18,11 +19,11 @@ Song Khwam Suk 2027 is a web experience for creating thoughtful, time-delayed Ne
 ## Creating and sharing a card
 
 1. Choose who the card is for: a partner, family, a friend, or someone special.
-2. Add the recipient’s name, your name, a personal New Year message, and an optional photo.
+2. Add the recipient’s name, your name, a personal New Year message, up to six photos, and optional music. Choose a music segment no longer than 15 seconds.
 3. Choose a reveal style and the time when the card should open.
 4. Create the card and share its private link with the recipient.
 
-The recipient can visit the link before the selected time, but the card’s message and photo stay sealed. Once the scheduled time arrives, the recipient can open the envelope and experience the reveal.
+The recipient can visit the link before the selected time, but the card’s message, photos, and soundtrack stay sealed. Once the scheduled time arrives, the recipient can open the envelope and experience the reveal.
 
 ## Privacy
 

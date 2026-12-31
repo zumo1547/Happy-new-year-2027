@@ -1,10 +1,18 @@
 "use client";
 
-/* eslint-disable @next/next/no-img-element -- The photo preview uses a local blob URL and must not go through the image optimizer. */
+/* eslint-disable @next/next/no-img-element -- Photo previews use local blob URLs. */
 
 import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { useLanguage } from "@/lib/i18n";
 import { BrandMark } from "@/components/brand-mark";
+import { exportAudioSegment } from "@/lib/audio-clip";
+
+const IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_TRACK_BYTES = 50 * 1024 * 1024;
+const formatSeconds = (value: number) => `${Math.floor(value / 60).toString().padStart(2, "0")}:${Math.floor(value % 60).toString().padStart(2, "0")}.${Math.floor((value % 1) * 10)}`;
+
+type PendingGreeting = { token: string; shareUrl: string };
 
 export function Composer() {
   const { language, t } = useLanguage();
@@ -16,16 +24,27 @@ export function Composer() {
   const [recipientType, setRecipientType] = useState("special");
   const [openAt, setOpenAt] = useState("2027-01-01T00:00");
   const [style, setStyle] = useState("puzzle");
-  const [photo, setPhoto] = useState<File | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
-  const previewUrl = useRef<string | null>(null);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
+  const photoPreviewUrls = useRef<string[]>([]);
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [audioPreviewUrl, setAudioPreviewUrl] = useState<string | null>(null);
+  const audioPreviewUrlRef = useRef<string | null>(null);
+  const audioElement = useRef<HTMLAudioElement | null>(null);
+  const [audioDuration, setAudioDuration] = useState(0);
+  const [clipStart, setClipStart] = useState(0);
+  const [clipLength, setClipLength] = useState(15);
+  const [previewPlaying, setPreviewPlaying] = useState(false);
   const [shareUrl, setShareUrl] = useState("");
+  const [pendingMedia, setPendingMedia] = useState<PendingGreeting | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
   useEffect(() => () => {
-    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
+    photoPreviewUrls.current.forEach((url) => URL.revokeObjectURL(url));
+    if (audioPreviewUrlRef.current) URL.revokeObjectURL(audioPreviewUrlRef.current);
   }, []);
 
   useEffect(() => {
@@ -34,32 +53,138 @@ export function Composer() {
     return () => window.clearTimeout(timer);
   }, [cooldownSeconds]);
 
-  function choosePhoto(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0] || null;
-    if (file && (!new Set(["image/jpeg", "image/png", "image/webp"]).has(file.type) || file.size > 3 * 1024 * 1024)) {
-      setError(t.photoError); event.target.value = ""; return;
-    }
+  function choosePhotos(event: ChangeEvent<HTMLInputElement>) {
+    const selected = Array.from(event.target.files ?? []);
+    event.target.value = "";
+    if (photos.length + selected.length > 6) { setError(language === "en" ? "Choose up to 6 photos." : "เลือกได้ไม่เกิน 6 รูปนะ"); return; }
+    const invalid = selected.find((file) => !IMAGE_TYPES.has(file.type) || file.size > MAX_IMAGE_BYTES);
+    if (invalid) { setError(t.photoError); return; }
     setError("");
-    if (previewUrl.current) URL.revokeObjectURL(previewUrl.current);
-    previewUrl.current = file ? URL.createObjectURL(file) : null;
-    setPreview(previewUrl.current);
-    setPhoto(file);
+    const urls = selected.map((file) => URL.createObjectURL(file));
+    photoPreviewUrls.current = [...photoPreviewUrls.current, ...urls];
+    setPhotos((current) => [...current, ...selected]);
+    setPhotoPreviews((current) => [...current, ...urls]);
+  }
+
+  function removePhoto(index: number) {
+    const url = photoPreviewUrls.current[index];
+    if (url) URL.revokeObjectURL(url);
+    photoPreviewUrls.current = photoPreviewUrls.current.filter((_, current) => current !== index);
+    setPhotos((current) => current.filter((_, currentIndex) => currentIndex !== index));
+    setPhotoPreviews((current) => current.filter((_, currentIndex) => currentIndex !== index));
+  }
+
+  function chooseTrack(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    event.target.value = "";
+    if (!file) return;
+    const extensionAllowed = /\.(mp3|m4a|wav|ogg|aac|flac|webm)$/i.test(file.name);
+    if ((!file.type.startsWith("audio/") && !extensionAllowed) || file.size > MAX_TRACK_BYTES) { setError(t.audioFileError); return; }
+    if (audioPreviewUrlRef.current) URL.revokeObjectURL(audioPreviewUrlRef.current);
+    const url = URL.createObjectURL(file);
+    audioPreviewUrlRef.current = url;
+    setAudioFile(file);
+    setAudioPreviewUrl(url);
+    setAudioDuration(0);
+    setClipStart(0);
+    setClipLength(15);
+    setPreviewPlaying(false);
+    setError("");
+  }
+
+  function removeTrack() {
+    audioElement.current?.pause();
+    if (audioPreviewUrlRef.current) URL.revokeObjectURL(audioPreviewUrlRef.current);
+    audioPreviewUrlRef.current = null;
+    setAudioFile(null);
+    setAudioPreviewUrl(null);
+    setAudioDuration(0);
+    setClipStart(0);
+    setClipLength(15);
+    setPreviewPlaying(false);
+  }
+
+  function handleAudioLoaded() {
+    const duration = audioElement.current?.duration ?? 0;
+    if (!Number.isFinite(duration) || duration <= 0) { setError(t.audioDecodeError); return; }
+    setAudioDuration(duration);
+    setClipLength(Math.min(15, duration));
+  }
+
+  function previewClip() {
+    const audio = audioElement.current;
+    if (!audio) return;
+    if (!audio.paused) { audio.pause(); audio.currentTime = clipStart; setPreviewPlaying(false); return; }
+    audio.currentTime = clipStart;
+    void audio.play().catch(() => setError(t.audioDecodeError));
+  }
+
+  async function uploadAsset(token: string, file: File, kind: "photo" | "audio", index?: number) {
+    const body = new FormData();
+    body.set("kind", kind);
+    body.set("file", file);
+    if (typeof index === "number") body.set("index", String(index));
+    const response = await fetch(`/api/greetings/${token}/assets`, { method: "POST", body });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || t.mediaUploadError);
+  }
+
+  async function saveMedia(token: string, wavClip: File | null) {
+    const total = photos.length + Number(Boolean(wavClip)) + 1;
+    let completed = 0;
+    const progress = () => setUploadProgress(Math.round(completed / total * 100));
+    for (let index = 0; index < photos.length; index++) { await uploadAsset(token, photos[index], "photo", index); completed++; progress(); }
+    if (wavClip) { await uploadAsset(token, wavClip, "audio"); completed++; progress(); }
+    if (photos.length || wavClip) {
+      const body = new FormData();
+      body.set("action", "complete");
+      const response = await fetch(`/api/greetings/${token}/assets`, { method: "POST", body });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || t.mediaUploadError);
+      completed++;
+      progress();
+    }
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setShareUrl("");
+    event.preventDefault();
+    setBusy(true);
+    setError("");
+    setShareUrl("");
     try {
-      const body = new FormData();
-      body.set("to", to); body.set("from", from); body.set("message", message); body.set("recipientType", recipientType); body.set("openAt", new Date(openAt).toISOString()); body.set("style", style); body.set("language", language);
-      if (photo) body.set("photo", photo);
-      const response = await fetch("/api/greetings", { method: "POST", body });
-      const result = await response.json();
-      if (response.status === 429) setCooldownSeconds(10);
-      if (!response.ok) throw new Error(result.error || t.createError);
-      setShareUrl(result.shareUrl);
-      setCooldownSeconds(10);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : t.genericError); }
-    finally { setBusy(false); }
+      if (audioFile && (!audioDuration || clipLength <= 0 || clipLength > 15)) throw new Error(t.audioDecodeError);
+      const wavClip = audioFile ? await exportAudioSegment(audioFile, clipStart, clipStart + clipLength) : null;
+      setUploadProgress(0);
+      let pending = pendingMedia;
+      if (!pending) {
+        const body = new FormData();
+        body.set("to", to);
+        body.set("from", from);
+        body.set("message", message);
+        body.set("recipientType", recipientType);
+        body.set("openAt", new Date(openAt).toISOString());
+        body.set("style", style);
+        body.set("language", language);
+        body.set("photoCount", String(photos.length));
+        body.set("photoMimes", JSON.stringify(photos.map((photo) => photo.type)));
+        body.set("hasAudio", String(Boolean(wavClip)));
+        body.set("audioClipDuration", wavClip ? String(clipLength) : "0");
+        const response = await fetch("/api/greetings", { method: "POST", body });
+        const result = await response.json();
+        if (response.status === 429) setCooldownSeconds(10);
+        if (!response.ok) throw new Error(result.error || t.createError);
+        const token = new URL(result.shareUrl).pathname.split("/").at(-1);
+        if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new Error(t.createError);
+        pending = { token, shareUrl: result.shareUrl };
+        setPendingMedia(pending);
+        setCooldownSeconds(10);
+      }
+      await saveMedia(pending.token, wavClip);
+      setShareUrl(pending.shareUrl);
+      setPendingMedia(null);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t.genericError);
+    } finally { setBusy(false); }
   }
 
   async function copyLink() {
@@ -67,15 +192,31 @@ export function Composer() {
     catch { setError(t.copyFailed); }
   }
 
+  const clipStartMax = Math.max(0, audioDuration - clipLength);
+  const clipLengthMax = Math.max(0.1, Math.min(15, audioDuration - clipStart));
+  const formLocked = busy || Boolean(pendingMedia);
+
   return <div className="form-layout"><form className="message-form" onSubmit={submit}>
-    <fieldset className="recipient-options"><legend>{t.recipientLegend}</legend><div>{recipients.map((recipient) => <button key={recipient.id} type="button" className={recipientType === recipient.id ? "selected" : ""} onClick={() => setRecipientType(recipient.id)}>{recipient.label}</button>)}</div></fieldset>
-    <div className="form-row"><label>{t.toLabel}<span className="field-hint">{t.toHint}</span><input required maxLength={80} value={to} onChange={(e) => setTo(e.target.value)} placeholder={t.toPlaceholder} /></label><label>{t.fromLabel}<span className="field-hint">{t.fromHint}</span><input required maxLength={80} value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t.fromPlaceholder} /></label></div>
-    <label>{t.messageLabel}<span className="field-hint">{t.messageHint}</span><textarea required minLength={2} maxLength={1600} rows={5} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t.messagePlaceholder} /></label>
-    <div className="upload-row"><label className="upload-box"><input type="file" accept="image/jpeg,image/png,image/webp" onChange={choosePhoto} /><span className="upload-icon">{preview ? "✓" : "+"}</span><span><strong>{preview ? t.changePhoto : t.addPhoto}</strong><small>{t.photoHelp}</small></span></label>{preview && <img className="upload-preview" src={preview} alt={t.photoAlt} />}</div>
-    <label>{t.openTime}<span className="field-hint">{t.openTimeHint}</span><input required type="datetime-local" value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>
-    <fieldset className="reveal-options"><legend>{t.revealLegend}</legend><div>{reveals.map((reveal) => <button type="button" key={reveal.id} className={`reveal-option ${style === reveal.id ? "selected" : ""}`} onClick={() => setStyle(reveal.id)}><span className="reveal-icon">{reveal.icon}</span><strong>{reveal.label}</strong><small>{reveal.help}</small></button>)}</div></fieldset>
+    <fieldset className="recipient-options" disabled={formLocked}><legend>{t.recipientLegend}</legend><div>{recipients.map((recipient) => <button key={recipient.id} type="button" className={recipientType === recipient.id ? "selected" : ""} onClick={() => setRecipientType(recipient.id)}>{recipient.label}</button>)}</div></fieldset>
+    <div className="form-row"><label>{t.toLabel}<span className="field-hint">{t.toHint}</span><input required maxLength={80} disabled={formLocked} value={to} onChange={(e) => setTo(e.target.value)} placeholder={t.toPlaceholder} /></label><label>{t.fromLabel}<span className="field-hint">{t.fromHint}</span><input required maxLength={80} disabled={formLocked} value={from} onChange={(e) => setFrom(e.target.value)} placeholder={t.fromPlaceholder} /></label></div>
+    <label>{t.messageLabel}<span className="field-hint">{t.messageHint}</span><textarea required minLength={2} maxLength={1600} rows={5} disabled={formLocked} value={message} onChange={(e) => setMessage(e.target.value)} placeholder={t.messagePlaceholder} /></label>
+    <div className="media-editor">
+      <div className="upload-row"><label className="upload-box"><input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={formLocked || photos.length >= 6} onChange={choosePhotos} /><span className="upload-icon">＋</span><span><strong>{photos.length ? `${t.addPhoto} (${photos.length}/6)` : t.addPhoto}</strong><small>{t.photoHelp}</small></span></label></div>
+      {photoPreviews.length > 0 && <div className="photo-preview-grid">{photoPreviews.map((url, index) => <div className="photo-preview-item" key={url}><img src={url} alt={`${t.photoAlt} ${index + 1}`} /><button type="button" disabled={formLocked} onClick={() => removePhoto(index)} aria-label={`${t.removePhoto} ${index + 1}`} title={t.removePhoto}>×</button><span>{index + 1}</span></div>)}</div>}
+    </div>
+    <section className="audio-editor" aria-labelledby="audio-editor-title">
+      <div className="audio-editor-heading"><span className="audio-record-icon" aria-hidden="true">♫</span><div><strong id="audio-editor-title">{t.audioLabel}</strong><small>{t.audioHelp}</small></div></div>
+      {!audioFile ? <label className="audio-file-picker"><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" disabled={formLocked} onChange={chooseTrack} /><span aria-hidden="true">＋</span>{t.audioChoose}</label> : <>
+        <audio ref={audioElement} className="audio-preview-element" src={audioPreviewUrl ?? undefined} preload="metadata" onLoadedMetadata={handleAudioLoaded} onPlay={() => setPreviewPlaying(true)} onPause={() => setPreviewPlaying(false)} onTimeUpdate={(event) => { const audio = event.currentTarget; if (audio.currentTime >= clipStart + clipLength) { audio.pause(); audio.currentTime = clipStart; } }} />
+        <div className="audio-file-summary"><span className="audio-file-name">{audioFile.name}</span><button type="button" disabled={formLocked} onClick={removeTrack}>{t.audioRemove}</button></div>
+        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipStart + clipLength)}</span><strong>{formatSeconds(clipLength)} / 00:15</strong></div><label>{t.audioStart}<input type="range" min="0" max={clipStartMax} step="0.1" value={Math.min(clipStart, clipStartMax)} disabled={formLocked} onChange={(event) => setClipStart(Number(event.target.value))} /></label><label>{t.audioLength}<input type="range" min="0.1" max={clipLengthMax} step="0.1" value={Math.min(clipLength, clipLengthMax)} disabled={formLocked} onChange={(event) => { const nextLength = Number(event.target.value); setClipLength(nextLength); setClipStart((current) => Math.min(current, Math.max(0, audioDuration - nextLength))); }} /></label><button className="audio-preview-button" type="button" onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div>}
+      </>}
+    </section>
+    <label>{t.openTime}<span className="field-hint">{t.openTimeHint}</span><input required type="datetime-local" disabled={formLocked} value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>
+    <fieldset className="reveal-options" disabled={formLocked}><legend>{t.revealLegend}</legend><div>{reveals.map((reveal) => <button type="button" key={reveal.id} className={`reveal-option ${style === reveal.id ? "selected" : ""}`} onClick={() => setStyle(reveal.id)}><span className="reveal-icon">{reveal.icon}</span><strong>{reveal.label}</strong><small>{reveal.help}</small></button>)}</div></fieldset>
+    {busy && (photos.length > 0 || audioFile) && <div className="upload-progress" role="status"><span>{language === "en" ? "Saving encrypted media" : "กำลังบันทึกรูปและเพลงแบบเข้ารหัส"}</span><strong>{uploadProgress}%</strong><div><i style={{ width: `${uploadProgress}%` }} /></div></div>}
     {error && <p className={`form-feedback ${shareUrl ? "success" : ""}`} role="status">{error}</p>}
     {shareUrl && <div className="share-result"><span>{t.shareLabel}</span><input readOnly value={shareUrl} aria-label={t.shareLabel} onFocus={(e) => e.currentTarget.select()} /><button type="button" className="button button-dark" onClick={copyLink}>{t.copyLink}</button><small>{t.shareHelp}</small></div>}
-    <button className="button button-dark submit-button" type="submit" disabled={busy || cooldownSeconds > 0}>{busy ? t.creating : cooldownSeconds > 0 ? t.waitSeconds.replace("{seconds}", String(cooldownSeconds)) : t.createLink}</button><p className="privacy-hint"><span>◈</span> {t.privacyHint}</p>
+    <button className="button button-dark submit-button" type="submit" disabled={busy || (cooldownSeconds > 0 && !pendingMedia)}>{busy ? t.creating : pendingMedia ? t.retryMedia : cooldownSeconds > 0 ? t.waitSeconds.replace("{seconds}", String(cooldownSeconds)) : t.createLink}</button><p className="privacy-hint"><span>◈</span> {t.privacyHint}</p>
   </form><aside className="form-aside"><div className="aside-art"><BrandMark className="aside-sun-mark" /><div className="aside-postcard"><small>{t.asideLabel}</small><strong>{t.asideTitleA}<br />{t.asideTitleB}</strong><span>01 . 01 . 2027</span></div><div className="aside-spark spark-1">✧</div><div className="aside-spark spark-2">✦</div></div><p>{t.asideCopyA}<br />{t.asideCopyB}</p></aside></div>;
 }
