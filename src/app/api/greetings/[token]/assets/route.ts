@@ -6,7 +6,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const imageTypes = new Set(["image/jpeg", "image/png", "image/webp"]);
 const maxImageBytes = 3 * 1024 * 1024;
-const maxAudioBytes = 3 * 1024 * 1024;
+const maxAudioBytes = 4 * 1024 * 1024;
 
 type GreetingPayload = {
   photoMimes?: string[];
@@ -76,7 +76,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ to
     } else if (kind === "audio") {
       if (!payload.audioPath || file.type !== "audio/wav" || file.size > maxAudioBytes) return NextResponse.json({ error: "Invalid audio clip" }, { status: 400, headers: { "Cache-Control": "no-store" } });
       const duration = wavDuration(Buffer.from(await file.arrayBuffer()));
-      if (!duration || duration > 15.05) return NextResponse.json({ error: "The audio clip must be 15 seconds or shorter" }, { status: 400, headers: { "Cache-Control": "no-store" } });
+      if (!duration || duration > 30.05) return NextResponse.json({ error: "The audio clip must be 30 seconds or shorter" }, { status: 400, headers: { "Cache-Control": "no-store" } });
       path = payload.audioPath;
     }
     if (!path || !/^[a-f0-9-]{36}\.(jpg|wav)$/.test(path)) return NextResponse.json({ error: "Invalid media path" }, { status: 400 });

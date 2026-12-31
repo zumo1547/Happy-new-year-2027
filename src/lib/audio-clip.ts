@@ -1,4 +1,4 @@
-const MAX_CLIP_SECONDS = 15;
+const MAX_CLIP_SECONDS = 30;
 
 export async function exportAudioSegment(file: File, startSeconds: number, endSeconds: number) {
   const context = new AudioContext();

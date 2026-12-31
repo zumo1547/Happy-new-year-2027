@@ -27,10 +27,10 @@ function AudioRangeSelector({ duration, start, end, levels, startLabel, endLabel
     if (!duration || !track.current) return;
     const pointerTime = positionAt(clientX);
     const handle = target instanceof HTMLElement ? target.closest<HTMLElement>("[data-audio-handle]")?.dataset.audioHandle : undefined;
-    const edge = handle === "start" || handle === "end" ? handle : handle === "window" ? "window" : Math.abs(pointerTime - start) <= Math.abs(pointerTime - end) ? "start" : "end";
+    const edge = handle === "start" || handle === "end" ? handle : "window";
     drag.current = { edge, pointerX: clientX, start, end };
     if (edge !== "window") {
-      const next = edge === "start" ? Math.min(Math.max(0, end - 15), Math.max(0, end - 0.1), pointerTime) : Math.max(Math.min(duration, start + 15), Math.min(duration, start + 0.1), pointerTime);
+      const next = edge === "start" ? Math.min(Math.max(0, end - 30), Math.max(0, end - 0.1), pointerTime) : Math.max(Math.min(duration, start + 30), Math.min(duration, start + 0.1), pointerTime);
       onChange(edge === "start" ? next : start, edge === "end" ? next : end);
     }
   }
@@ -45,10 +45,10 @@ function AudioRangeSelector({ duration, start, end, levels, startLabel, endLabel
       return;
     }
     if (active.edge === "start") {
-      const next = Math.max(Math.max(0, active.end - 15), Math.min(active.end - 0.1, pointerTime));
+      const next = Math.max(Math.max(0, active.end - 30), Math.min(active.end - 0.1, pointerTime));
       onChange(next, active.end);
     } else {
-      const next = Math.min(Math.min(duration, active.start + 15), Math.max(active.start + 0.1, pointerTime));
+      const next = Math.min(Math.min(duration, active.start + 30), Math.max(active.start + 0.1, pointerTime));
       onChange(active.start, next);
     }
   }
@@ -71,14 +71,14 @@ function AudioRangeSelector({ duration, start, end, levels, startLabel, endLabel
     window.addEventListener("mouseup", up);
   }
   function keyboardMove(edge: "start" | "end", amount: number) {
-    if (edge === "start") onChange(Math.max(Math.max(0, end - 15), Math.min(end - 0.1, start + amount)), end);
-    else onChange(start, Math.min(Math.min(duration, start + 15), Math.max(start + 0.1, end + amount)));
+    if (edge === "start") onChange(Math.max(Math.max(0, end - 30), Math.min(end - 0.1, start + amount)), end);
+    else onChange(start, Math.min(Math.min(duration, start + 30), Math.max(start + 0.1, end + amount)));
   }
   return <div ref={track} className="audio-range-selector audio-waveform-range" role="group" aria-label={startLabel} onPointerDown={pointerDown} onPointerMove={(event) => moveDrag(event.clientX)} onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }} onMouseDown={mouseDown}>
     <div className="audio-waveform" aria-hidden="true">{levels.map((level, index) => <i key={index} style={{ height: `${level}%` }} />)}</div>
     <div className="audio-selection-window" data-audio-handle="window" style={{ left: `${startPercent}%`, width: `${Math.max(1, endPercent - startPercent)}%` }} aria-hidden="true" />
-    <button type="button" className="audio-range-handle audio-range-handle-start" data-audio-handle="start" style={{ left: `${startPercent}%` }} role="slider" aria-label={startLabel} aria-valuemin={Math.max(0, end - 15)} aria-valuemax={Math.max(0, end - 0.1)} aria-valuenow={start} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); keyboardMove("start", -0.1); } if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); keyboardMove("start", 0.1); } }} />
-    <button type="button" className="audio-range-handle audio-range-handle-end" data-audio-handle="end" style={{ left: `${endPercent}%` }} role="slider" aria-label={endLabel} aria-valuemin={Math.min(duration, start + 0.1)} aria-valuemax={Math.min(duration, start + 15)} aria-valuenow={end} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); keyboardMove("end", -0.1); } if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); keyboardMove("end", 0.1); } }} />
+    <button type="button" className="audio-range-handle audio-range-handle-start" data-audio-handle="start" style={{ left: `${startPercent}%` }} role="slider" aria-label={startLabel} aria-valuemin={Math.max(0, end - 30)} aria-valuemax={Math.max(0, end - 0.1)} aria-valuenow={start} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); keyboardMove("start", -0.1); } if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); keyboardMove("start", 0.1); } }} />
+    <button type="button" className="audio-range-handle audio-range-handle-end" data-audio-handle="end" style={{ left: `${endPercent}%` }} role="slider" aria-label={endLabel} aria-valuemin={Math.min(duration, start + 0.1)} aria-valuemax={Math.min(duration, start + 30)} aria-valuenow={end} onKeyDown={(event) => { if (event.key === "ArrowLeft" || event.key === "ArrowDown") { event.preventDefault(); keyboardMove("end", -0.1); } if (event.key === "ArrowRight" || event.key === "ArrowUp") { event.preventDefault(); keyboardMove("end", 0.1); } }} />
   </div>;
 }
 
@@ -179,7 +179,7 @@ export function Composer() {
     const duration = audioElement.current?.duration ?? 0;
     if (!Number.isFinite(duration) || duration <= 0) { setError(t.audioDecodeError); return; }
     setAudioDuration(duration);
-    setClipLength(Math.min(15, duration));
+    setClipLength(Math.min(30, duration));
     try {
       const context = new AudioContext();
       const decoded = await context.decodeAudioData(await audioFile!.arrayBuffer());
@@ -201,7 +201,7 @@ export function Composer() {
   }
 
   function chooseClipLength(seconds: number) {
-    const length = Math.min(seconds, audioDuration);
+    const length = Math.min(seconds, 30, audioDuration);
     setClipLength(length);
     setClipStart((current) => Math.min(current, Math.max(0, audioDuration - length)));
   }
@@ -247,7 +247,7 @@ export function Composer() {
     setError("");
     setShareUrl("");
     try {
-      if (audioFile && (!audioDuration || clipLength <= 0 || clipLength > 15)) throw new Error(t.audioDecodeError);
+      if (audioFile && (!audioDuration || clipLength <= 0 || clipLength > 30)) throw new Error(t.audioDecodeError);
       const wavClip = audioFile ? await exportAudioSegment(audioFile, clipStart, clipStart + clipLength) : null;
       setUploadProgress(0);
       let pending = pendingMedia;
@@ -303,7 +303,7 @@ export function Composer() {
       {!audioFile ? <label className="audio-file-picker"><input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac,.webm" disabled={formLocked} onChange={chooseTrack} /><span aria-hidden="true">＋</span>{t.audioChoose}</label> : <>
         <audio ref={audioElement} className="audio-preview-element" src={audioPreviewUrl ?? undefined} preload="metadata" onLoadedMetadata={handleAudioLoaded} onPlay={() => setPreviewPlaying(true)} onPause={() => setPreviewPlaying(false)} onTimeUpdate={(event) => { const audio = event.currentTarget; if (audio.currentTime >= clipStart + clipLength) { audio.pause(); audio.currentTime = clipStart; } }} />
         <div className="audio-file-summary"><span className="audio-file-name">{audioFile.name}</span><button type="button" disabled={formLocked} onClick={removeTrack}>{t.audioRemove}</button></div>
-        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipEnd)}</span><strong>{formatSeconds(clipEnd - clipStart)} / {formatSeconds(Math.min(15, audioDuration))}</strong></div><div className="audio-duration-presets" aria-label={t.audioLength}>{[5, 10, 15].map((seconds) => <button key={seconds} type="button" disabled={formLocked || audioDuration < seconds} className={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05 ? "selected" : ""} aria-pressed={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05} onClick={() => chooseClipLength(seconds)}>{seconds} {t.secondsShort}</button>)}</div><AudioRangeSelector duration={audioDuration} start={clipStart} end={clipEnd} levels={waveformLevels.length ? waveformLevels : Array(64).fill(22)} startLabel={t.audioStart} endLabel={t.audioEnd} onChange={(start, end) => { setClipStart(start); setClipLength(end - start); }} /><div className="audio-clip-footer"><span>{t.audioRangeHelp}</span><button className="audio-preview-button" type="button" disabled={formLocked} onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div></div>}
+        {audioDuration > 0 && <div className="audio-clip-controls"><div className="audio-clip-heading"><span>{formatSeconds(clipStart)} — {formatSeconds(clipEnd)}</span><strong>{formatSeconds(clipEnd - clipStart)} / {formatSeconds(Math.min(30, audioDuration))}</strong></div><div className="audio-duration-presets" aria-label={t.audioLength}>{[5, 10, 15, 20, 30].map((seconds) => <button key={seconds} type="button" disabled={formLocked || audioDuration < seconds} className={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05 ? "selected" : ""} aria-pressed={Math.abs(clipLength - Math.min(seconds, audioDuration)) < 0.05} onClick={() => chooseClipLength(seconds)}>{seconds} {t.secondsShort}</button>)}</div><AudioRangeSelector duration={audioDuration} start={clipStart} end={clipEnd} levels={waveformLevels.length ? waveformLevels : Array(64).fill(22)} startLabel={t.audioStart} endLabel={t.audioEnd} onChange={(start, end) => { setClipStart(start); setClipLength(end - start); }} /><div className="audio-clip-footer"><span>{t.audioRangeHelp}</span><button className="audio-preview-button" type="button" disabled={formLocked} onClick={previewClip}>{previewPlaying ? t.audioPause : `▶ ${t.audioPreview}`}</button></div></div>}
       </>}
     </section>
     <label>{t.openTime}<span className="field-hint">{t.openTimeHint}</span><input required type="datetime-local" disabled={formLocked} value={openAt} onChange={(e) => setOpenAt(e.target.value)} /></label>

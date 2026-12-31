@@ -38,8 +38,8 @@ export async function POST(request: NextRequest) {
     if (!Number.isInteger(photoCount) || photoCount < 0 || photoCount > 6 || photoMimes.length !== photoCount || photoMimes.some((type) => !allowedTypes.has(type))) {
       return NextResponse.json({ error: messageFor("เลือกรูปได้ไม่เกิน 6 รูป รองรับ JPG, PNG หรือ WebP ขนาดไม่เกิน 3 MB ต่อรูป", "Choose up to 6 JPG, PNG, or WebP photos, up to 3 MB each.") }, { status: 400 });
     }
-    if (hasAudio && (!Number.isFinite(audioClipDuration) || audioClipDuration <= 0 || audioClipDuration > 15.05)) {
-      return NextResponse.json({ error: messageFor("ช่วงเพลงต้องยาวไม่เกิน 15 วินาที", "The selected song segment must be no longer than 15 seconds.") }, { status: 400 });
+    if (hasAudio && (!Number.isFinite(audioClipDuration) || audioClipDuration <= 0 || audioClipDuration > 30.05)) {
+      return NextResponse.json({ error: messageFor("ช่วงเพลงต้องยาวไม่เกิน 30 วินาที", "The selected song segment must be no longer than 30 seconds.") }, { status: 400 });
     }
 
     const address = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || request.headers.get("x-real-ip")?.trim() || "unknown";
